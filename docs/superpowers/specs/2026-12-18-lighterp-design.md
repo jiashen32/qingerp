@@ -79,7 +79,7 @@
 | ORM | MyBatis-Plus 3.5.19（spring-boot3-starter） | 减少 CRUD 样板，复杂报表手写 XML SQL |
 | 安全 | Spring Security 6 + JJWT（HS256） | 无状态 JWT + Redis 登录态 |
 | 数据库 | MySQL 9.5.0（本机 127.0.0.1:3306，root/root） | 新建独立库 `lighterp` 与 `lighterp_test`，不动已有库 |
-| 缓存 | Redis 6.2.6（虚拟机 192.168.8.131:6379，密码见配置） | 用户提供的虚拟机 Redis |
+| 缓存 | Redis 6.2.6（虚拟机 192.168.8.131:6379） | 用户提供的虚拟机 Redis；认证密码由 `LIGHTERP_REDIS_PASSWORD` 注入，开发环境默认值见 `application-dev.yml`（已实测 `PING → PONG`） |
 | 接口文档 | springdoc-openapi 2.10.2 | 开发环境可访问 Swagger UI |
 | Excel | EasyExcel 4.0.3 | 商品导入导出、报表导出 |
 | 工具库 | Lombok、Hutool 5.8.48（按需使用） | 不滥用 |
@@ -92,6 +92,7 @@
 
 - **所有文件不落 C 盘**：项目代码在 `F:\2\erp`；Maven 本地仓库 `F:\2\erp\.cache\maven-repo`；npm cache `F:\2\erp\.cache\npm-cache`；Playwright 浏览器缓存 `F:\2\erp\.cache\ms-playwright`（实际使用系统 Chrome channel，避免下载）；Python 依赖 `F:\2\erp\.tools\pylib`；临时目录 `F:\2\erp\.cache\tmp`；上传文件目录 `F:\2\erp\.cache\uploads`（运行期可配置）。
 - 本机无全局 Maven：使用 `F:\2\erp\.tools\maven\bin\mvn`（脚本封装在 `scripts/` 中，设置 `-Dmaven.repo.local` 与 `MAVEN_OPTS=-Djava.io.tmpdir=...`）。
+- 「不落 C 盘」范围界定：项目源码、构建产物（`target/`、`dist/`、`node_modules/`）、Maven 仓库、npm 缓存、Playwright 输出与浏览器用户数据目录、Python 依赖、临时目录 `TMP/TEMP`、日志、上传文件、测试/演示数据库数据（MySQL 数据目录已在 `F:\mysql`）全部在 F 盘。微信开发者工具与 Chrome 自身安装/用户配置目录属于预装软件，不在控制范围（项目不主动向 C 盘写入项目文件）。
 - GitHub 直连不可达；PyPI、npm、Maven Central 可达。避免依赖 GitHub 下载的包。
 - 用户手动启动的虚拟机 Redis 可能离线：后端启动不强制连接 Redis（懒连接）；若 Redis 不可用给出清晰错误日志。测试与演示前需确保虚拟机开机。
 
@@ -140,6 +141,25 @@
 
 > 具体权限点数据以 `sql/02_init_data.sql` 的 `sys_menu` 为准，矩阵用于校验种子数据与接口注解是否一致。
 
+### 4.4 页面可见性与数据范围（补全约定）
+
+- **数据范围**：系统不做行级数据隔离（同一角色/不同角色均可看到全部客户的业务数据），仅对收付款记录按角色过滤：`SALES` 只能查看收款记录（type=1），`PURCHASER` 只能查看付款记录（type=2），`WAREHOUSE`/`BOSS`/`ADMIN` 可查看全部；后端强制按登录用户角色过滤，忽略越权查询参数。
+- **登录落地页**：`ADMIN`/`BOSS` → `/dashboard`；`PURCHASER` → `/purchase/order`；`SALES` → `/sales/order`；`WAREHOUSE` → `/inventory/stock`。多角色用户按「最宽权限」判断（含 ADMIN/BOSS 则进 `/dashboard`）。
+- **PC 看板与报表页面权限**（`meta.perm`）：
+
+| 页面 | 权限标识 | ADMIN | BOSS | PURCHASER | SALES | WAREHOUSE |
+|------|---------|:-:|:-:|:-:|:-:|:-:|
+| 经营看板 `/dashboard` | `report:dashboard:view` | ✔ | ✔ | — | — | — |
+| 进销存汇总 `/report/stock-summary` | `report:stock:view` | ✔ | ✔ | ✔ | ✔ | ✔ |
+| 销售报表 `/report/sales` | `report:sales:view` | ✔ | ✔ | — | ✔ | — |
+| 采购报表 `/report/purchase` | `report:purchase:view` | ✔ | ✔ | ✔ | — | — |
+| 毛利报表 `/report/profit` | `report:profit:view` | ✔ | ✔ | — | ✔ | — |
+| 应收应付 `/report/receivable` | `report:receivable:view` | ✔ | ✔ | — | ✔ | — |
+| 库存预警 `/inventory/warning` | `inventory:warning:list` | ✔ | ✔ | ✔ | ✔ | ✔ |
+
+- **小程序扫码入库/出库的权限模型**：小程序接口使用独立的权限点 `mini:stock:scan`（授予 ADMIN 与 WAREHOUSE），不复用 PC 端 `purchase:order:add` / `sales:order:add`。小程序 `scan/in` 内部调用采购入库单服务（参数 `isMiniapp=true` 跳过 PC 权限注解，但由接口层 `@PreAuthorize("@ss.hasPerm('mini:stock:scan')")` 把关），生成并立即审核采购入库单（经办人=当前登录用户）；`scan/out` 同理调用销售出库单服务（权限点 `mini:sale:create` 或 `mini:stock:scan` 任一：`scan/out` 要求 `mini:stock:scan`，`sale/create` 要求 `mini:sale:create`，内部都走销售出库单服务）。单据的创建人不限角色，PC 端列表按全部单据展示。
+- **单据作废接口权限**：小程序 `POST /mini/orders/{group}/{id}/void` 要求 `mini:order:void`（ADMIN/WAREHOUSE）；`group` 支持的作废规则遵循 5.10（盘点单已审核不可作废，返回业务错误）。
+
 ## 5. 业务流程与单据状态机
 
 ### 5.1 单据通用状态
@@ -164,12 +184,12 @@
 - 字段：单号、供应商、入库仓库、单据日期、经办人、总数量、总金额、已付金额、状态、备注、创建人/时间、审核人/时间。
 - 明细：商品、数量（>0，3 位小数）、单价（≥0，4 位小数）、金额 = 数量 × 单价（2 位小数）。
 - **审核（入库）**：对每个明细调用库存服务「入库」：按「移动加权平均」更新 `inv_stock` 与 `avg_cost`；写流水 `采购入库`；时间取审核时间。
-- **作废**：对每个明细调用库存服务「出库校验」：若当前库存 < 明细数量，拒绝作废（提示「库存不足，无法作废该单据」）；否则按当前均价出库并写反向流水（备注「采购入库单作废冲销」）。已付金额 > 0 的单据不允许作废（需先撤销付款，简化：付款登记记录不可撤销时则禁止作废）。
+- **作废**：对每个明细调用库存服务「出库校验」：若当前库存 < 明细数量，拒绝作废（提示「库存不足，无法作废该单据」）；否则按当前均价出库并写反向流水（备注「采购入库单作废冲销」）。`paid_amount > 0` 或存在未作废（草稿/已生效）的采购退货单时，不允许作废（见 5.11）。
 - 删除：仅草稿可删（逻辑删除）。
 
 ### 5.3 采购退货单（`pur_return`）
 
-- 必须关联一张**已生效**的采购入库单（`source_order_id`），选择原单明细行，退货数量 ≤ 原数量 − 已退数量（已退数量 = 该原单下所有非作废退货单的同商品数量之和）。
+- 必须关联一张**已生效**的采购入库单（`source_order_id`），选择原单明细行；退货仓库固定为原单入库仓库，供应商固定为原单供应商（不可改）。退货数量 ≤ 原数量 − 已退数量；**已退数量 = 该原单下状态为「已生效」的退货单的同商品数量之和（草稿与已作废不计入）**；审核时先锁定原单行并按最新已退数量复核一次，防止并发超退。
 - 审核：库存服务「出库」（按当前均价计算成本，写流水 `采购退货`）；供应商应付减少（报表按金额汇总计算，不改原采购单的 total_amount）。
 - 作废：反向「入库」，入库成本取退货时记录的成本价（`item.cost_price`），写反向流水 `采购退货`。
 - 金额：默认取原采购明细单价，允许修改（不可为负）。
@@ -179,12 +199,12 @@
 - 字段：单号、客户、出库仓库、单据日期、业务员、总数量、总金额、已收金额、状态、备注。
 - 明细：商品、数量、单价、金额，**成本价 `cost_price`、成本金额 `cost_amount`** 在审核出库时由库存服务回填。
 - **审核（出库）**：逐行调用库存服务「出库」：若可用库存不足则整单回滚并提示「商品【X】库存不足（当前 N，需要 M）」；记录 cost_price = 出库时移动加权平均价；写流水 `销售出库`。
-- **作废**：反向「入库」，入库金额 = `cost_amount`（即按原出库成本回补，若期间均价变化不改变原成本），写反向流水 `销售出库`；已收金额 > 0 不允许作废。
+- **作废**：反向「入库」，入库金额 = `cost_amount`（即按原出库成本回补，若期间均价变化不改变原成本），写反向流水 `销售出库`；`received_amount > 0` 或存在未作废的销售退货单时不允许作废（见 5.11）。
 - 收款：`fin_payment`（type=1 收款）登记金额 ≤ 总金额 − 已收金额 − 已退金额？ 规则简化：**收款金额 ≤ 总金额 − 已收金额**；退货后的应收可为负（表示应退客户），报表如实展示。
 
 ### 5.5 销售退货单（`sal_return`）
 
-- 必须关联一张已生效的销售出库单，退货数量 ≤ 原数量 − 已退数量（同 5.3）。
+- 必须关联一张已生效的销售出库单，退货仓库固定为原单出库仓库，客户固定为原单客户（不可改）。退货数量 ≤ 原数量 − 已退数量（已退数量口径同 5.3：仅统计**已生效**退货单，审核时锁原单行复核）。
 - 审核：库存服务「入库」，入库成本价取原销售明细 `cost_price`（无则取当前均价），写流水 `销售退货`；应收减少（报表按金额计算）。
 - 作废：反向「出库」，写反向流水。
 
@@ -216,7 +236,14 @@
 - 付款：仅针对已生效采购入库单；校验 `已付 + 本次 ≤ 总金额`；更新 `pur_order.paid_amount`。
 - 记录不可修改/删除（简化），由单号生成器编号。
 
-### 5.10 核心流程示意
+### 5.10 作废与下游依赖规则（5.11 汇总）
+
+- 采购入库单、销售出库单：仅「已生效」状态可作废；存在**未作废**的退货单（草稿或已生效）时禁止作废，需先作废或删除退货单；存在已付/已收金额 > 0 时禁止作废（收付款记录不可撤销）。
+- 退货单、库存调整单、库存调拨单：「已生效」可作废；「草稿」不可「作废」只能删除（草稿不影响库存或往来）。
+- 盘点单：仅草稿可删除；已审核不允许作废（如需纠正再次盘点）。
+- 所有作废/删除校验均在事务内、锁定单据行后复核状态与下游依赖，防止并发竞态。
+
+### 5.11 核心流程示意
 
 ```
 采购入库：供应商 ──► 采购入库单(草稿) ──审核──► 库存↑ + 流水 + 应付↑ ──付款──► 应付↓
@@ -267,18 +294,53 @@
 | `amount` | 金额（2 位） |
 | `before_qty`, `after_qty` | 变动前后结存 |
 | `oper_id`, `oper_name`, `oper_time` | 经办人、时间 |
+| `biz_date` | 来源单据的业务日期（DATE），报表与进销存汇总按此字段统计（见 6.6） |
 | `remark` | 备注（如「采购入库单作废冲销」） |
 
 `biz_type` 枚举：1 采购入库、2 采购退货、3 销售出库、4 销售退货、5 调拨出库、6 调拨入库、7 盘盈、8 盘亏、9 调整增、10 调整减。
 
-- 流水只增不改；作废通过追加反向流水体现（同 `biz_type`、方向相反、备注注明冲销）。
-- 索引：`(product_id, oper_time)`、`(warehouse_id, oper_time)`、`(biz_type, biz_id)`。
+- 流水只增不改；作废通过追加反向流水体现（同 `biz_type`、方向相反、备注注明冲销，`biz_date` 取原单业务日期）。
+- 索引：`(product_id, oper_time)`、`(warehouse_id, oper_time)`、`(biz_type, biz_id)`、`(biz_date)`。
 
 ### 6.5 库存预警
 
 - 实时查询：`quantity < product.min_stock` → 缺货预警；`quantity > product.max_stock`（上限 > 0 时）→ 积压预警。
 - 范围：按仓库 × 商品（`inv_stock` 与 `bas_product` 关联，`status=1` 且未删除）；库存记录不存在按 0 处理（仅在 min_stock > 0 时列为缺货）。
+- **建议补货量**：预警列表中 `suggestQty = max(0, min_stock − quantity)`（缺货）；积压行 `suggestQty = max(0, quantity − max_stock)`，页面标注为「超出上限数量」。
 - 看板/小程序简报中的预警数缓存 60 秒，库存变更时删除。
+
+### 6.6 报表与统计口径（统一约定）
+
+**日期口径**：所有报表、看板、简报、单据列表的日期筛选与趋势分组**统一按下单业务日期**（`pur_order.order_date` / `pur_return.return_date` / `sal_order.order_date` / `sal_return.return_date`）统计，**不按审核时间**；`inv_flow` 仅用于库存变动明细与进销存汇总的入库/出库发生额，按 `oper_time` 日期筛选。为此：`inv_flow` 增加 `biz_date DATE` 字段（取值=来源单据业务日期），业务单据明细查询按 `biz_date` 过滤。（业务日期默认为建单当天，允许选择过去日期，但不得晚于今天。）
+
+**单据纳入规则**：所有统计**只纳入已生效单据**；已作废单据及其反向流水不计入销售额/采购额/毛利/应收应付（反向流水用于抵消库存与成本，报表中的库存余额以 `inv_stock` 实时值为准）。草稿不计入任何统计，也不占用可退数量。
+
+**金额口径**：
+- 销售额（净额）= Σ 已生效销售出库单金额 − Σ 已生效销售退货单金额。
+- 销售成本 = Σ 已生效销售出库明细 `cost_amount` − Σ 已生效销售退货明细 `cost_amount`。
+- 毛利 = 净销售额 − 销售成本；毛利率 = 毛利 / 净销售额（净额为 0 时显示 `—`）。
+- 采购额（净额）= Σ 已生效采购入库单金额 − Σ 已生效采购退货单金额。
+- 看板「今日销售额」按业务日期 = 今天且状态=已生效的销售出库单金额合计（不扣退货，退货单独体现在净额报表）；「本月销售额/采购额/毛利」按本月净额口径。
+
+**进销存汇总**（`/api/reports/stock-summary`，按仓库 + 商品，可筛选日期区间 [beginDate, endDate] 与仓库）：
+- 期初数量 = 所有 `biz_date < beginDate` 的 `inv_flow` 按 `direction` 求和（入库 `+`，出库 `−`）。
+- 期初金额 = Σ（`biz_date < beginDate` 入库流水的 `amount`）− Σ（出库流水的 `amount`）。（出库流水按当时的移动加权平均成本记金额，因此期初金额与移动加权平均法的账面价值一致。）
+- 本期入库数量/金额 = `beginDate ≤ biz_date ≤ endDate` 且 `direction=1`（**调拨计入**：按仓库维度看，调出仓确实出库、调入仓确实入库；跨仓库合计时调拨出入库相互抵消，不剔除）。
+- 本期出库数量/金额 = `beginDate ≤ biz_date ≤ endDate` 且 `direction=−1`。
+- 期末数量 = 期初 + 本期入库 − 本期出库；期末金额 = 期初金额 + 本期入库金额 − 本期出库金额（应与 `inv_stock.quantity × avg_cost` 在忽略 4 位四舍五入误差（≤ 0.01/行）下一致）。
+- 因作废冲销流水与原流水同 `biz_date`，作废后该单不影响任何区间统计（原流水与冲销流水金额、方向相反，成对抵消）。
+
+**应收/应付**（`/api/reports/receivable`）：
+- 客户应收余额 = `init_receivable`（期初应收） + Σ 已生效销售出库单 `total_amount` − Σ 已生效销售退货单 `total_amount` − Σ 该客户销售单的已收金额（`sal_order.received_amount`，收款只针对已生效单，故作废单无收款）。
+- 供应商应付余额 = `init_payable` + Σ 已生效采购入库单 `total_amount` − Σ 已生效采购退货单 `total_amount` − Σ 该供应商采购单的已付金额（`pur_order.paid_amount`）。
+- 余额为负表示「预收/多收」或「预付/多付」，如实展示并在明细中标注。
+- 明细抽屉：期初行 → 已生效单据（业务日期、单号、金额、已收/已付、余额累计）→ 退货单（负数行）→ 收付款记录行（负数行）。
+
+**销售/采购明细报表**（`/api/reports/sales`、`/purchase`、`/profit`）：按 `groupBy` 分组聚合，日期筛选按单据业务日期；`sales` 的 `groupBy=salesperson` 按 `salesperson_id` 分组并显示姓名；`profit` 的 `groupBy=product` 显示商品名称、数量、净销售额、成本、毛利、毛利率。默认日期区间为「本月 1 日 ~ 今天」。
+
+**看板 30 日趋势**：按业务日期聚合近 30 天（含今天）的已生效销售出库与采购入库金额；无数据日期补 0。
+**Top5**：近 30 天已生效销售出库明细按商品汇总金额降序取前 5。
+**最近单据**：已生效或已作废的采购入库/销售出库单，按 `create_time` 降序取 6 条（草稿也展示，带状态标签）。
 
 ## 7. 系统架构
 
@@ -335,7 +397,7 @@ com.lighterp
 - **分页**：统一 `pageNum`（从 1 开始）、`pageSize`（默认 10，最大 100）；排序字段必须走白名单（防 SQL 注入）。
 - **时间格式**：`yyyy-MM-dd HH:mm:ss`；LocalDate `yyyy-MM-dd`；时区 Asia/Shanghai。
 - **接口文档**：springdoc，按模块分组（system / basic / purchase / sales / inventory / report / miniapp）；生产 profile 关闭。
-- **Profile**：`application.yml`（公共）+ `application-dev.yml`（本机 MySQL/Redis、Swagger 开、上传目录、微信 mock）+ `application-test.yml`（测试库 `lighterp_test`、Redis DB 15、微信 mock）+ `application-prod.yml`（环境变量注入敏感配置、Swagger 关）。敏感项（数据库密码、Redis 密码、JWT 密钥、微信 AppSecret）均支持环境变量覆盖，仓库内只放开发环境值并在 README 说明。
+- **Profile**：`application.yml`（公共）+ `application-dev.yml`（本机 MySQL/Redis、Swagger 开、上传目录、微信 mock）+ `application-test.yml`（测试库 `lighterp_test`、Redis DB 15、微信 mock）+ `application-e2e.yml`（E2E 库 `lighterp_e2e`、Redis DB 14、微信 mock）+ `application-prod.yml`（环境变量注入敏感配置、Swagger 关）。敏感项（数据库密码、Redis 密码、JWT 密钥、微信 AppSecret）均支持环境变量覆盖，仓库内只放开发环境值并在 README 说明。
 - **数据库脚本**：`sql/01_schema.sql`、`sql/02_init_data.sql`、`sql/03_demo_data.sql`、`sql/lighterp.sql`（合并版）；测试用 `backend/src/test/resources/schema-test.sql` 由 01 派生。
 - **Redis Key 规范**：`lighterp:{模块}:{用途}:{标识}`，例如 `lighterp:auth:token:{jti}`、`lighterp:auth:captcha:{uuid}`、`lighterp:auth:fail:{username}`、`lighterp:seq:{prefix}:{yyyyMMdd}`、`lighterp:cache:dashboard`、`lighterp:cache:dict:{name}`、`lighterp:stock:{wid}:{pid}`、`lighterp:repeat:{user}:{md5}`。
 
@@ -414,10 +476,19 @@ miniapp/
 
 ### 7.6 部署形态
 
-- 开发环境：后端 `http://localhost:8080`（`context-path=/api`? 采用无 context-path，路径自带 `/api` 前缀更清晰；决定：后端 path 使用 `/api/**`，Swagger 在 `/swagger-ui.html`、`/v3/api-docs`）；前端 Vite dev server `http://localhost:5173`，代理 `/api` 到 8080；小程序请求 `http://localhost:8080/api`。
-- 生产构建：`frontend` 打包 `dist/`，可由 Nginx 托管并反代 `/api` 到后端 jar；后端 `java -jar lighterp-server.jar --spring.profiles.active=prod`。README 给出 Nginx 配置示例与 Docker Compose？不引入 Docker（非必需），给 Nginx 示例即可。
+- 开发环境：后端 `http://localhost:8080`（无 context-path，接口路径自带 `/api` 前缀；Swagger 在 `/swagger-ui.html`、`/v3/api-docs`）；前端 Vite dev server `http://localhost:5173`，代理 `/api` 与 `/uploads` 到 8080；小程序请求 `http://localhost:8080/api`。
+- 生产构建：`frontend` 打包 `dist/`，可由 Nginx 托管并反代 `/api` 到后端 jar；后端 `java -jar lighterp-server.jar --spring.profiles.active=prod`。README 给出 Nginx 配置示例（不引入 Docker）。
 
 ## 8. 数据模型
+
+### 8.0 数据模型补充约定（建造者检查后确定）
+
+- **业务日期字段**：采购入库/销售出库为 `order_date`，采购退货/销售退货为 `return_date`，盘点 `check_date`，调拨 `transfer_date`，库存调整无业务日期字段（取 `create_time` 日期写入流水 `biz_date`）。
+- **`sys_user.openid`**：唯一索引允许 `NULL`（未绑定用户）。MySQL 唯一索引对多个 NULL 不冲突。
+- **软删除 + 唯一索引**：`sku_no`、`code`、`role_code` 等唯一约束仅对未删除记录生效的问题：采用**不物理删除**基础资料（删除置 `deleted=1` 后编码仍占用），避免 MySQL 唯一索引与软删冲突；删除前校验无关联单据引用（商品被库存/单据明细引用、客户/供应商/仓库被单据引用时禁止删除并提示）。改名可复用编码由业务层校验（查询未删除记录中是否存在同编码）。
+- **单据表删除**：草稿可逻辑删除（`deleted=1`，按未删除查询）；已生效单据不提供删除。
+- **`inv_check` 唯一草稿**：应用层在创建盘点单时查询同仓库 `status=0 AND deleted=0` 的记录并加锁（或数据库层用「仓库 + 状态」条件唯一约束的替代方案：事务内 `SELECT ... FOR UPDATE` 锁定仓库行后校验），存在则拒绝创建。
+- **审计字段填充**：MyBatis-Plus `MetaObjectHandler` 自动填充 `create_time/update_time/create_by/update_by`。
 
 ### 8.1 表清单（共 29 张）
 
@@ -694,6 +765,7 @@ inv_adjust ──< inv_adjust_item ; inv_check ──< inv_check_item ; inv_tran
 | 小程序 | 微信开发者工具 CLI / miniprogram-automator（如可用）+ 静态检查 | 页面配置与 JSON 合法性、WXML 标签配对、JS 语法检查、`cli.bat` 打开项目/预览/自动测试截图；若自动化受限于开发者工具登录态，则提供人工验收清单与替代验证（API 层面小程序接口集成测试 + 小程序逻辑模块单测） | 开发者工具 |
 
 - 测试数据库与开发库分离；每个集成测试类用 `@Sql` 清理业务表或以事务回滚；Redis 测试使用 DB 15 并清理相关 key。
+- **E2E 隔离**：端到端测试使用独立库 `lighterp_e2e` 与 Redis DB 14，后端以 `--spring.profiles.active=e2e` 启动（`application-e2e.yml`：库 `lighterp_e2e`、Redis DB 14、`wechat.mock=true`、上传目录 `.cache/tmp/e2e-uploads`）。`scripts/e2e.sh` 负责：重建 `lighterp_e2e`（导入 `sql/01_schema.sql` + `02_init_data.sql` + `03_demo_data.sql`）→ 启动后端（8080）与前端（5173）→ 运行 Playwright → 停服。演示库 `lighterp` 不被 E2E 污染。
 - 验证命令（`scripts/verify.sh` 汇总）：后端 `mvn test`、前端 `npm run test:run` + `npm run build`、E2E `npx playwright test`。
 - 报告：`docs/reviews/test-report.md` 记录命令、用例数、通过率、覆盖率与截图证据。
 
