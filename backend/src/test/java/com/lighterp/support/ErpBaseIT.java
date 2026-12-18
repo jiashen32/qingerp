@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -159,5 +160,94 @@ public abstract class ErpBaseIT extends BaseIntegrationTest {
     protected MockHttpServletRequestBuilder authPut(String url, String token) {
         return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
                 .header("Authorization", bearer(token));
+    }
+
+    /** PUT JSON 并断言 200 */
+    protected void putOk(String token, String url, Object body) throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content(jsonOf(body)))
+                .andExpect(status().isOk());
+    }
+
+    /** PUT JSON，不校验状态码 */
+    protected MvcResult putRaw(String token, String url, Object body) throws Exception {
+        return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content(jsonOf(body)))
+                .andReturn();
+    }
+
+    /** DELETE 并断言 200 */
+    protected void deleteOk(String token, String url) throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk());
+    }
+
+    /** GET 并断言 200，返回 data 节点 */
+    protected JsonNode getOk(String token, String url) throws Exception {
+        MvcResult r = mockMvc.perform(authGet(url, token)).andExpect(status().isOk()).andReturn();
+        return json(r).path("data");
+    }
+
+    /**
+     * 非事务集成测试清理：按测试造的仓库/商品/往来单位 id 精确删除相关单据、库存与基础数据，并清理相关缓存。
+     * 仅用于 @AfterEach（幂等，可重复调用）。
+     *
+     * @param warehouseId 测试仓库 id（可空）
+     * @param productIds  测试商品 id 列表（可空）
+     * @param customerId  测试客户 id（可空）
+     * @param supplierId  测试供应商 id（可空）
+     */
+    protected void cleanupErpData(Long warehouseId, List<Long> productIds, Long customerId, Long supplierId) {
+        if (customerId != null) {
+            jdbcTemplate.update("DELETE FROM fin_payment WHERE partner_id = ?", customerId);
+            jdbcTemplate.update("DELETE FROM sal_return_item WHERE return_id IN (SELECT id FROM sal_return WHERE customer_id = ?)", customerId);
+            jdbcTemplate.update("DELETE FROM sal_return WHERE customer_id = ?", customerId);
+            jdbcTemplate.update("DELETE FROM sal_order_item WHERE order_id IN (SELECT id FROM sal_order WHERE customer_id = ?)", customerId);
+            jdbcTemplate.update("DELETE FROM sal_order WHERE customer_id = ?", customerId);
+            jdbcTemplate.update("DELETE FROM bas_customer WHERE id = ?", customerId);
+        }
+        if (supplierId != null) {
+            jdbcTemplate.update("DELETE FROM fin_payment WHERE partner_id = ?", supplierId);
+            jdbcTemplate.update("DELETE FROM pur_return_item WHERE return_id IN (SELECT id FROM pur_return WHERE supplier_id = ?)", supplierId);
+            jdbcTemplate.update("DELETE FROM pur_return WHERE supplier_id = ?", supplierId);
+            jdbcTemplate.update("DELETE FROM pur_order_item WHERE order_id IN (SELECT id FROM pur_order WHERE supplier_id = ?)", supplierId);
+            jdbcTemplate.update("DELETE FROM pur_order WHERE supplier_id = ?", supplierId);
+            jdbcTemplate.update("DELETE FROM bas_supplier WHERE id = ?", supplierId);
+        }
+        if (warehouseId != null) {
+            jdbcTemplate.update("DELETE FROM inv_flow WHERE warehouse_id = ?", warehouseId);
+            jdbcTemplate.update("DELETE FROM inv_stock WHERE warehouse_id = ?", warehouseId);
+            jdbcTemplate.update("DELETE FROM inv_adjust_item WHERE adjust_id IN (SELECT id FROM inv_adjust WHERE warehouse_id = ?)", warehouseId);
+            jdbcTemplate.update("DELETE FROM inv_adjust WHERE warehouse_id = ?", warehouseId);
+            jdbcTemplate.update("DELETE FROM inv_check_item WHERE check_id IN (SELECT id FROM inv_check WHERE warehouse_id = ?)", warehouseId);
+            jdbcTemplate.update("DELETE FROM inv_check WHERE warehouse_id = ?", warehouseId);
+            jdbcTemplate.update("DELETE FROM inv_transfer_item WHERE transfer_id IN (SELECT id FROM inv_transfer WHERE from_warehouse_id = ? OR to_warehouse_id = ?)", warehouseId, warehouseId);
+            jdbcTemplate.update("DELETE FROM inv_transfer WHERE from_warehouse_id = ? OR to_warehouse_id = ?", warehouseId, warehouseId);
+            jdbcTemplate.update("DELETE FROM sal_return_item WHERE return_id IN (SELECT id FROM sal_return WHERE warehouse_id = ?)", warehouseId);
+            jdbcTemplate.update("DELETE FROM sal_return WHERE warehouse_id = ?", warehouseId);
+            jdbcTemplate.update("DELETE FROM sal_order_item WHERE order_id IN (SELECT id FROM sal_order WHERE warehouse_id = ?)", warehouseId);
+            jdbcTemplate.update("DELETE FROM sal_order WHERE warehouse_id = ?", warehouseId);
+            jdbcTemplate.update("DELETE FROM pur_return_item WHERE return_id IN (SELECT id FROM pur_return WHERE warehouse_id = ?)", warehouseId);
+            jdbcTemplate.update("DELETE FROM pur_return WHERE warehouse_id = ?", warehouseId);
+            jdbcTemplate.update("DELETE FROM pur_order_item WHERE order_id IN (SELECT id FROM pur_order WHERE warehouse_id = ?)", warehouseId);
+            jdbcTemplate.update("DELETE FROM pur_order WHERE warehouse_id = ?", warehouseId);
+            jdbcTemplate.update("DELETE FROM bas_warehouse WHERE id = ?", warehouseId);
+        }
+        if (productIds != null) {
+            for (Long pid : productIds) {
+                if (pid == null || pid <= 0) {
+                    continue;
+                }
+                jdbcTemplate.update("DELETE FROM bas_product WHERE id = ?", pid);
+                redisService.deleteQuietly(CacheKeys.stockDetail(pid));
+                if (warehouseId != null) {
+                    redisService.deleteQuietly(CacheKeys.stock(warehouseId, pid));
+                }
+            }
+        }
+        redisService.deleteQuietly(CacheKeys.warehouses(), CacheKeys.categories(), CacheKeys.dashboard(), CacheKeys.brief());
     }
 }
