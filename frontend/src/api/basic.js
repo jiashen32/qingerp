@@ -170,11 +170,12 @@ export function pageCustomers(params) {
 }
 
 /**
- * 客户下拉选项。
+ * 客户下拉选项（仅启用）。
+ * @param {string} [keyword] 关键字
  * @returns {Promise<Array>} 客户选项
  */
-export function customerOptions() {
-  return request.get('/basic/customers/options')
+export function customerOptions(keyword) {
+  return request.get('/basic/customers/options', { params: { keyword } })
 }
 
 /**
@@ -236,11 +237,12 @@ export function pageSuppliers(params) {
 }
 
 /**
- * 供应商下拉选项。
+ * 供应商下拉选项（仅启用）。
+ * @param {string} [keyword] 关键字
  * @returns {Promise<Array>} 供应商选项
  */
-export function supplierOptions() {
-  return request.get('/basic/suppliers/options')
+export function supplierOptions(keyword) {
+  return request.get('/basic/suppliers/options', { params: { keyword } })
 }
 
 /**
