@@ -1,0 +1,30 @@
+# 工具与缓存（不落 C 盘，全部在 F 盘本目录）
+/.tools/
+/.cache/
+/logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# 后端
+backend/target/
+backend/logs/
+*.class
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+e2e/test-results/
+e2e/playwright-report/
+e2e/.auth/
+
+# 小程序
+miniapp/node_modules/
+miniapp/miniprogram_npm/
+
+# IDE
+.idea/
+*.iml
+.vscode/
