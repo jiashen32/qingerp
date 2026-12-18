@@ -63,8 +63,9 @@ public class RepeatSubmitAspect {
             List<Object> list = new ArrayList<>();
             if (args != null) {
                 for (Object a : args) {
-                    if (a instanceof MultipartFile) {
-                        list.add("multipart");
+                    if (a instanceof MultipartFile f) {
+                        // 上传文件按「原始文件名 + 大小」参与摘要，避免不同文件互相判重
+                        list.add("multipart:" + f.getOriginalFilename() + ":" + f.getSize());
                     } else if (a instanceof jakarta.servlet.ServletRequest || a instanceof jakarta.servlet.ServletResponse) {
                         list.add("servlet");
                     } else {
