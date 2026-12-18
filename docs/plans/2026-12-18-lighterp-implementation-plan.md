@@ -232,7 +232,7 @@ docs/{superpowers/specs/,plans/,reviews/,demo/}
   - 调拨：调出=调入 → 400；审核 → 调出仓减、调入仓加、成本传递、流水 5/6；调出不足 → 400 整单回滚；作废 → 调入仓回退、调出仓回补；调入仓已被卖空 → 作废 400。
   - 预警：缺货与积压列表（min/max）、`countWarnings`；suggestQty；筛选 type/warehouse/keyword。
   - 库存查询：`GET /stocks` 分页含 productName、warehouseName、quantity、avgCost、stockValue、warn 标记；`GET /stocks/product/{id}` 各仓库存 + 最近 10 条流水；`GET /flows` 筛选 warehouseId/productId/bizType/日期。
-  - 财务查询：SALES 调 `/api/finance/payments` 只看到收款记录；PURCHASER 只看到付款；ADMIN/WAREHOUSE/BOSS 看到全部；`SALES` 传 type=2 也被强制覆盖为收款；无 `finance:payment:list:*` 权限（如自定义角色）→ 403；`GET /payments/{id}` 越权类型 → 403/404（SALES 查付款记录 → 403）。
+  - 财务查询：SALES 调 `/api/finance/payments` 只看到收款记录；PURCHASER 只看到付款；ADMIN/WAREHOUSE/BOSS 看到全部；`SALES` 传 type=2 也被强制覆盖为收款；无 `finance:payment:list` 权限（如自定义角色）→ 403；`GET /payments/{id}` 越权类型 → 403/404（SALES 查付款记录 → 403）。
   - 权限：SALES 调用 adjustments → 403；WAREHOUSE 调用调整/盘点/调拨 → 200。
 - [ ] **步骤 2**：失败 → 实现 → 通过。
 - [ ] **步骤 3**：Commit：`feat(inventory): 库存调整、盘点、调拨、预警与收付款查询`。
