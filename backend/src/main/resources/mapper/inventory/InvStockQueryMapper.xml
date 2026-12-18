@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lighterp.module.inventory.mapper.InvStockQueryMapper">
+
+    <sql id="stockWarnCase">
+        CASE
+            WHEN IFNULL(s.quantity, 0) &lt; p.min_stock AND p.min_stock &gt; 0 THEN 'low'
+            WHEN p.max_stock &gt; 0 AND IFNULL(s.quantity, 0) &gt; p.max_stock THEN 'high'
+            ELSE 'normal'
+        END
+    </sql>
+
+    <select id="selectStockPage" resultType="com.lighterp.module.inventory.vo.StockItemVO">
+        SELECT s.id, s.warehouse_id, w.name AS warehouse_name, s.product_id, p.sku_no, p.name AS product_name,
+               p.spec, p.unit, p.barcode, s.quantity, s.avg_cost,
+               ROUND(s.quantity * s.avg_cost, 2) AS stock_value,
+               p.min_stock, p.max_stock,
+               <include refid="stockWarnCase"/> AS warn_type
+        FROM inv_stock s
+        JOIN bas_product p ON p.id = s.product_id AND p.deleted = 0
+        JOIN bas_warehouse w ON w.id = s.warehouse_id AND w.deleted = 0
+        WHERE 1 = 1
+        <if test="warehouseId != null">
+            AND s.warehouse_id = #{warehouseId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (p.name LIKE #{keyword} OR p.sku_no LIKE #{keyword} OR p.barcode LIKE #{keyword})
+        </if>
+        <if test="warnType == 'low'">
+            AND IFNULL(s.quantity, 0) &lt; p.min_stock AND p.min_stock &gt; 0
+        </if>
+        <if test="warnType == 'high'">
+            AND p.max_stock &gt; 0 AND IFNULL(s.quantity, 0) &gt; p.max_stock
+        </if>
+        ORDER BY w.id ASC, p.id ASC
+    </select>
+
+    <select id="selectByProduct" resultType="com.lighterp.module.inventory.vo.StockItemVO">
+        SELECT s.id, s.warehouse_id, w.name AS warehouse_name, s.product_id, p.sku_no, p.name AS product_name,
+               p.spec, p.unit, p.barcode, s.quantity, s.avg_cost,
+               ROUND(s.quantity * s.avg_cost, 2) AS stock_value,
+               p.min_stock, p.max_stock,
+               <include refid="stockWarnCase"/> AS warn_type
+        FROM inv_stock s
+        JOIN bas_product p ON p.id = s.product_id AND p.deleted = 0
+        JOIN bas_warehouse w ON w.id = s.warehouse_id AND w.deleted = 0
+        WHERE s.product_id = #{productId}
+        ORDER BY w.id ASC
+    </select>
+
+    <!-- 预警：仓库 × 启用商品 全组合（库存记录不存在按 0 处理），仅返回触发预警的行 -->
+    <sql id="warningFrom">
+        FROM bas_warehouse w
+        CROSS JOIN bas_product p
+        LEFT JOIN inv_stock s ON s.warehouse_id = w.id AND s.product_id = p.id
+        WHERE w.status = 1 AND w.deleted = 0
+          AND p.status = 1 AND p.deleted = 0
+          AND (
+              (IFNULL(s.quantity, 0) &lt; p.min_stock AND p.min_stock &gt; 0)
+              OR (p.max_stock &gt; 0 AND IFNULL(s.quantity, 0) &gt; p.max_stock)
+          )
+    </sql>
+
+    <select id="selectWarningPage" resultType="com.lighterp.module.inventory.vo.WarningVO">
+        SELECT w.id AS warehouse_id, w.name AS warehouse_name, p.id AS product_id, p.sku_no, p.name AS product_name,
+               p.spec, p.unit, IFNULL(s.quantity, 0) AS quantity, p.min_stock, p.max_stock,
+               CASE
+                   WHEN IFNULL(s.quantity, 0) &lt; p.min_stock AND p.min_stock &gt; 0 THEN 'low'
+                   ELSE 'high'
+               END AS type,
+               CASE
+                   WHEN IFNULL(s.quantity, 0) &lt; p.min_stock AND p.min_stock &gt; 0 THEN p.min_stock - IFNULL(s.quantity, 0)
+                   ELSE IFNULL(s.quantity, 0) - p.max_stock
+               END AS suggest_qty
+        <include refid="warningFrom"/>
+        <if test="type == 'low'">
+            AND IFNULL(s.quantity, 0) &lt; p.min_stock AND p.min_stock &gt; 0
+        </if>
+        <if test="type == 'high'">
+            AND p.max_stock &gt; 0 AND IFNULL(s.quantity, 0) &gt; p.max_stock
+        </if>
+        <if test="warehouseId != null">
+            AND w.id = #{warehouseId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (p.name LIKE #{keyword} OR p.sku_no LIKE #{keyword})
+        </if>
+        ORDER BY w.id ASC, p.id ASC
+    </select>
+
+    <select id="countLowWarnings" resultType="long">
+        SELECT COUNT(*)
+        FROM bas_warehouse w
+        CROSS JOIN bas_product p
+        LEFT JOIN inv_stock s ON s.warehouse_id = w.id AND s.product_id = p.id
+        WHERE w.status = 1 AND w.deleted = 0
+          AND p.status = 1 AND p.deleted = 0
+          AND p.min_stock &gt; 0
+          AND IFNULL(s.quantity, 0) &lt; p.min_stock
+    </select>
+</mapper>
