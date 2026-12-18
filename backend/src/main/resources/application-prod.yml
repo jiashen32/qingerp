@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${LIGHTERP_DB_URL:jdbc:mysql://127.0.0.1:3306/lighterp?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${LIGHTERP_DB_USERNAME:root}
+    password: ${LIGHTERP_DB_PASSWORD:}
+  data:
+    redis:
+      host: ${LIGHTERP_REDIS_HOST:127.0.0.1}
+      port: ${LIGHTERP_REDIS_PORT:6379}
+      password: ${LIGHTERP_REDIS_PASSWORD:}
+      database: 0
+      timeout: 3s
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+lighterp:
+  wechat:
+    mock: false
+logging:
+  level:
+    root: warn
+    com.lighterp: info

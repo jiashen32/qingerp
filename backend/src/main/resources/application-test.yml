@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/lighterp_test?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true&createDatabaseIfNotExist=true
+    username: ${LIGHTERP_DB_USERNAME:root}
+    password: ${LIGHTERP_DB_PASSWORD:root}
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 5
+  data:
+    redis:
+      host: ${LIGHTERP_REDIS_HOST:192.168.8.131}
+      port: ${LIGHTERP_REDIS_PORT:6379}
+      password: ${LIGHTERP_REDIS_PASSWORD:}
+      database: 15
+      timeout: 3s
+lighterp:
+  wechat:
+    mock: true
+  upload:
+    dir: F:/2/erp/.cache/tmp/test-uploads
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: lighterp-server
+  profiles:
+    active: dev
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: always
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.lighterp.module.**.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+lighterp:
+  jwt:
+    secret: ${LIGHTERP_JWT_SECRET:lighterp-dev-secret-key-please-change-in-production-2026}
+    expire-hours: 2
+    refresh-minutes: 30
+  upload:
+    dir: ${LIGHTERP_UPLOAD_DIR:F:/2/erp/.cache/uploads}
+    url-prefix: /uploads
+  wechat:
+    appid: ${WECHAT_APPID:wx-lighterp-dev}
+    secret: ${WECHAT_SECRET:}
+    mock: true
+  security:
+    login-fail-limit: 5
+    login-fail-minutes: 10
+    captcha-expire-seconds: 120
+    allowed-origins: ${LIGHTERP_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+logging:
+  level:
+    root: info
+    com.lighterp: info
+  file:
+    name: F:/2/erp/logs/lighterp-server.log
