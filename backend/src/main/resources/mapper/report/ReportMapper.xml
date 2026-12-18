@@ -1,0 +1,416 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lighterp.module.report.mapper.ReportMapper">
+
+    <!-- ============ 销售报表（净额 = 已生效出库 − 已生效退货，按业务日期） ============ -->
+    <select id="selectSalesReport" resultType="com.lighterp.module.report.vo.NamedAmountVO">
+        SELECT t.name AS name,
+               ROUND(SUM(t.qty), 3) AS qty,
+               ROUND(SUM(t.amount), 2) AS amount,
+               SUM(t.oc) AS order_count
+        FROM (
+            <choose>
+                <when test="groupBy == 'product'">
+                    SELECT p.name AS name, i.qty AS qty, i.amount AS amount, 1 AS oc
+                    FROM sal_order o
+                    JOIN sal_order_item i ON i.order_id = o.id
+                    JOIN bas_product p ON p.id = i.product_id
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT p.name AS name, -i.qty AS qty, -i.amount AS amount, 0 AS oc
+                    FROM sal_return r
+                    JOIN sal_return_item i ON i.return_id = r.id
+                    JOIN bas_product p ON p.id = i.product_id
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </when>
+                <when test="groupBy == 'customer'">
+                    SELECT c.name AS name, o.total_qty AS qty, o.total_amount AS amount, 1 AS oc
+                    FROM sal_order o
+                    JOIN bas_customer c ON c.id = o.customer_id
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT c.name AS name, -r.total_qty AS qty, -r.total_amount AS amount, 0 AS oc
+                    FROM sal_return r
+                    JOIN bas_customer c ON c.id = r.customer_id
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </when>
+                <when test="groupBy == 'salesperson'">
+                    SELECT COALESCE(NULLIF(u.nickname, ''), u.username, '未指定') AS name,
+                           o.total_qty AS qty, o.total_amount AS amount, 1 AS oc
+                    FROM sal_order o
+                    LEFT JOIN sys_user u ON u.id = o.salesperson_id
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT COALESCE(NULLIF(u.nickname, ''), u.username, '未指定') AS name,
+                           -r.total_qty AS qty, -r.total_amount AS amount, 0 AS oc
+                    FROM sal_return r
+                    LEFT JOIN sys_user u ON u.id = r.salesperson_id
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </when>
+                <otherwise>
+                    SELECT DATE_FORMAT(o.order_date, '%Y-%m-%d') AS name, o.total_qty AS qty, o.total_amount AS amount, 1 AS oc
+                    FROM sal_order o
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT DATE_FORMAT(r.return_date, '%Y-%m-%d') AS name, -r.total_qty AS qty, -r.total_amount AS amount, 0 AS oc
+                    FROM sal_return r
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </otherwise>
+            </choose>
+        ) t
+        GROUP BY t.name
+        ORDER BY <choose><when test="groupBy == 'day'">t.name ASC</when><otherwise>SUM(t.amount) DESC, t.name ASC</otherwise></choose>
+    </select>
+
+    <!-- ============ 采购报表（净额 = 已生效入库 − 已生效退货，按业务日期） ============ -->
+    <select id="selectPurchaseReport" resultType="com.lighterp.module.report.vo.NamedAmountVO">
+        SELECT t.name AS name,
+               ROUND(SUM(t.qty), 3) AS qty,
+               ROUND(SUM(t.amount), 2) AS amount,
+               SUM(t.oc) AS order_count
+        FROM (
+            <choose>
+                <when test="groupBy == 'product'">
+                    SELECT p.name AS name, i.qty AS qty, i.amount AS amount, 1 AS oc
+                    FROM pur_order o
+                    JOIN pur_order_item i ON i.order_id = o.id
+                    JOIN bas_product p ON p.id = i.product_id
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT p.name AS name, -i.qty AS qty, -i.amount AS amount, 0 AS oc
+                    FROM pur_return r
+                    JOIN pur_return_item i ON i.return_id = r.id
+                    JOIN bas_product p ON p.id = i.product_id
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </when>
+                <when test="groupBy == 'supplier'">
+                    SELECT s.name AS name, o.total_qty AS qty, o.total_amount AS amount, 1 AS oc
+                    FROM pur_order o
+                    JOIN bas_supplier s ON s.id = o.supplier_id
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT s.name AS name, -r.total_qty AS qty, -r.total_amount AS amount, 0 AS oc
+                    FROM pur_return r
+                    JOIN bas_supplier s ON s.id = r.supplier_id
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </when>
+                <otherwise>
+                    SELECT DATE_FORMAT(o.order_date, '%Y-%m-%d') AS name, o.total_qty AS qty, o.total_amount AS amount, 1 AS oc
+                    FROM pur_order o
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT DATE_FORMAT(r.return_date, '%Y-%m-%d') AS name, -r.total_qty AS qty, -r.total_amount AS amount, 0 AS oc
+                    FROM pur_return r
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </otherwise>
+            </choose>
+        ) t
+        GROUP BY t.name
+        ORDER BY <choose><when test="groupBy == 'day'">t.name ASC</when><otherwise>SUM(t.amount) DESC, t.name ASC</otherwise></choose>
+    </select>
+
+    <!-- ============ 毛利报表（净销售额、净成本） ============ -->
+    <select id="selectProfitReport" resultType="com.lighterp.module.report.vo.ProfitRowVO">
+        SELECT t.name AS name,
+               ROUND(SUM(t.qty), 3) AS qty,
+               ROUND(SUM(t.sales_amount), 2) AS sales_amount,
+               ROUND(SUM(t.cost_amount), 2) AS cost_amount
+        FROM (
+            <choose>
+                <when test="groupBy == 'product'">
+                    SELECT p.name AS name, i.qty AS qty, i.amount AS sales_amount,
+                           COALESCE(i.cost_amount, 0) AS cost_amount
+                    FROM sal_order o
+                    JOIN sal_order_item i ON i.order_id = o.id
+                    JOIN bas_product p ON p.id = i.product_id
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT p.name AS name, -i.qty AS qty, -i.amount AS sales_amount,
+                           -COALESCE(i.cost_amount, 0) AS cost_amount
+                    FROM sal_return r
+                    JOIN sal_return_item i ON i.return_id = r.id
+                    JOIN bas_product p ON p.id = i.product_id
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </when>
+                <when test="groupBy == 'customer'">
+                    SELECT c.name AS name, o.total_qty AS qty, o.total_amount AS sales_amount,
+                           COALESCE((SELECT SUM(si.cost_amount) FROM sal_order_item si WHERE si.order_id = o.id), 0) AS cost_amount
+                    FROM sal_order o
+                    JOIN bas_customer c ON c.id = o.customer_id
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT c.name AS name, -r.total_qty AS qty, -r.total_amount AS sales_amount,
+                           -COALESCE((SELECT SUM(ri.cost_amount) FROM sal_return_item ri WHERE ri.return_id = r.id), 0) AS cost_amount
+                    FROM sal_return r
+                    JOIN bas_customer c ON c.id = r.customer_id
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </when>
+                <otherwise>
+                    SELECT DATE_FORMAT(o.order_date, '%Y-%m-%d') AS name, o.total_qty AS qty, o.total_amount AS sales_amount,
+                           COALESCE((SELECT SUM(si.cost_amount) FROM sal_order_item si WHERE si.order_id = o.id), 0) AS cost_amount
+                    FROM sal_order o
+                    WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+                    UNION ALL
+                    SELECT DATE_FORMAT(r.return_date, '%Y-%m-%d') AS name, -r.total_qty AS qty, -r.total_amount AS sales_amount,
+                           -COALESCE((SELECT SUM(ri.cost_amount) FROM sal_return_item ri WHERE ri.return_id = r.id), 0) AS cost_amount
+                    FROM sal_return r
+                    WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+                </otherwise>
+            </choose>
+        ) t
+        GROUP BY t.name
+        ORDER BY <choose><when test="groupBy == 'day'">t.name ASC</when><otherwise>SUM(t.sales_amount) DESC, t.name ASC</otherwise></choose>
+    </select>
+
+    <!-- ============ 进销存汇总（按 inv_flow 期初/本期入/本期出 三段聚合，仓库 × 商品） ============ -->
+    <sql id="stockSummaryFrom">
+        SELECT f.warehouse_id, f.product_id,
+               SUM(CASE WHEN f.biz_date &lt; #{beginDate} AND f.direction = 1 THEN f.quantity
+                        WHEN f.biz_date &lt; #{beginDate} AND f.direction = -1 THEN -f.quantity ELSE 0 END) AS begin_qty,
+               SUM(CASE WHEN f.biz_date &lt; #{beginDate} AND f.direction = 1 THEN f.amount
+                        WHEN f.biz_date &lt; #{beginDate} AND f.direction = -1 THEN -f.amount ELSE 0 END) AS begin_amount,
+               SUM(CASE WHEN f.biz_date BETWEEN #{beginDate} AND #{endDate} AND f.direction = 1 THEN f.quantity ELSE 0 END) AS in_qty,
+               SUM(CASE WHEN f.biz_date BETWEEN #{beginDate} AND #{endDate} AND f.direction = 1 THEN f.amount ELSE 0 END) AS in_amount,
+               SUM(CASE WHEN f.biz_date BETWEEN #{beginDate} AND #{endDate} AND f.direction = -1 THEN f.quantity ELSE 0 END) AS out_qty,
+               SUM(CASE WHEN f.biz_date BETWEEN #{beginDate} AND #{endDate} AND f.direction = -1 THEN f.amount ELSE 0 END) AS out_amount
+        FROM inv_flow f
+        WHERE f.biz_date &lt;= #{endDate}
+        GROUP BY f.warehouse_id, f.product_id
+    </sql>
+
+    <sql id="stockSummarySelect">
+        SELECT a.warehouse_id, w.name AS warehouse_name, a.product_id, p.name AS product_name,
+               p.spec, p.unit,
+               ROUND(a.begin_qty, 3) AS begin_qty,
+               ROUND(a.begin_amount, 2) AS begin_amount,
+               ROUND(a.in_qty, 3) AS in_qty,
+               ROUND(a.in_amount, 2) AS in_amount,
+               ROUND(a.out_qty, 3) AS out_qty,
+               ROUND(a.out_amount, 2) AS out_amount,
+               ROUND(a.begin_qty + a.in_qty - a.out_qty, 3) AS end_qty,
+               ROUND(a.begin_amount + a.in_amount - a.out_amount, 2) AS end_amount
+        FROM (<include refid="stockSummaryFrom"/>) a
+        JOIN bas_warehouse w ON w.id = a.warehouse_id
+        JOIN bas_product p ON p.id = a.product_id
+        WHERE 1 = 1
+        <if test="warehouseId != null">
+            AND a.warehouse_id = #{warehouseId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (p.name LIKE #{keyword} OR p.sku_no LIKE #{keyword})
+        </if>
+    </sql>
+
+    <select id="selectStockSummaryPage" resultType="com.lighterp.module.report.vo.StockSummaryVO">
+        <include refid="stockSummarySelect"/>
+        ORDER BY a.warehouse_id ASC, a.product_id ASC
+    </select>
+
+    <select id="selectStockSummaryList" resultType="com.lighterp.module.report.vo.StockSummaryVO">
+        <include refid="stockSummarySelect"/>
+        ORDER BY a.warehouse_id ASC, a.product_id ASC
+    </select>
+
+    <select id="selectStockSummarySummary" resultType="com.lighterp.module.report.vo.StockSummaryVO">
+        SELECT ROUND(SUM(t.begin_qty), 3) AS begin_qty,
+               ROUND(SUM(t.begin_amount), 2) AS begin_amount,
+               ROUND(SUM(t.in_qty), 3) AS in_qty,
+               ROUND(SUM(t.in_amount), 2) AS in_amount,
+               ROUND(SUM(t.out_qty), 3) AS out_qty,
+               ROUND(SUM(t.out_amount), 2) AS out_amount,
+               ROUND(SUM(t.end_qty), 3) AS end_qty,
+               ROUND(SUM(t.end_amount), 2) AS end_amount
+        FROM (<include refid="stockSummarySelect"/>) t
+    </select>
+
+    <!-- ============ 应收 / 应付 ============ -->
+    <select id="selectCustomerReceivables" resultType="com.lighterp.module.report.vo.ReceivableVO">
+        SELECT c.id AS partner_id, c.code AS code, c.name AS name,
+               ROUND(COALESCE(c.init_receivable, 0), 2) AS init_amount,
+               ROUND(COALESCE((SELECT SUM(o.total_amount) FROM sal_order o
+                               WHERE o.customer_id = c.id AND o.status = 1 AND o.deleted = 0), 0), 2) AS order_amount,
+               ROUND(COALESCE((SELECT SUM(r.total_amount) FROM sal_return r
+                               WHERE r.customer_id = c.id AND r.status = 1 AND r.deleted = 0), 0), 2) AS return_amount,
+               ROUND(COALESCE((SELECT SUM(o.received_amount) FROM sal_order o
+                               WHERE o.customer_id = c.id AND o.status = 1 AND o.deleted = 0), 0), 2) AS settled_amount,
+               ROUND(COALESCE(c.init_receivable, 0)
+                   + COALESCE((SELECT SUM(o.total_amount) FROM sal_order o
+                               WHERE o.customer_id = c.id AND o.status = 1 AND o.deleted = 0), 0)
+                   - COALESCE((SELECT SUM(r.total_amount) FROM sal_return r
+                               WHERE r.customer_id = c.id AND r.status = 1 AND r.deleted = 0), 0)
+                   - COALESCE((SELECT SUM(o.received_amount) FROM sal_order o
+                               WHERE o.customer_id = c.id AND o.status = 1 AND o.deleted = 0), 0), 2) AS balance
+        FROM bas_customer c
+        WHERE c.deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (c.name LIKE #{keyword} OR c.code LIKE #{keyword})
+        </if>
+        ORDER BY c.id ASC
+    </select>
+
+    <select id="selectSupplierReceivables" resultType="com.lighterp.module.report.vo.ReceivableVO">
+        SELECT s.id AS partner_id, s.code AS code, s.name AS name,
+               ROUND(COALESCE(s.init_payable, 0), 2) AS init_amount,
+               ROUND(COALESCE((SELECT SUM(o.total_amount) FROM pur_order o
+                               WHERE o.supplier_id = s.id AND o.status = 1 AND o.deleted = 0), 0), 2) AS order_amount,
+               ROUND(COALESCE((SELECT SUM(r.total_amount) FROM pur_return r
+                               WHERE r.supplier_id = s.id AND r.status = 1 AND r.deleted = 0), 0), 2) AS return_amount,
+               ROUND(COALESCE((SELECT SUM(o.paid_amount) FROM pur_order o
+                               WHERE o.supplier_id = s.id AND o.status = 1 AND o.deleted = 0), 0), 2) AS settled_amount,
+               ROUND(COALESCE(s.init_payable, 0)
+                   + COALESCE((SELECT SUM(o.total_amount) FROM pur_order o
+                               WHERE o.supplier_id = s.id AND o.status = 1 AND o.deleted = 0), 0)
+                   - COALESCE((SELECT SUM(r.total_amount) FROM pur_return r
+                               WHERE r.supplier_id = s.id AND r.status = 1 AND r.deleted = 0), 0)
+                   - COALESCE((SELECT SUM(o.paid_amount) FROM pur_order o
+                               WHERE o.supplier_id = s.id AND o.status = 1 AND o.deleted = 0), 0), 2) AS balance
+        FROM bas_supplier s
+        WHERE s.deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (s.name LIKE #{keyword} OR s.code LIKE #{keyword})
+        </if>
+        ORDER BY s.id ASC
+    </select>
+
+    <!-- ============ 看板 / 简报 指标 ============ -->
+    <select id="sumSalesOrders" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM sal_order
+        WHERE status = 1 AND deleted = 0 AND order_date BETWEEN #{beginDate} AND #{endDate}
+    </select>
+
+    <select id="sumSalesReturns" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM sal_return
+        WHERE status = 1 AND deleted = 0 AND return_date BETWEEN #{beginDate} AND #{endDate}
+    </select>
+
+    <select id="sumPurchaseOrders" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM pur_order
+        WHERE status = 1 AND deleted = 0 AND order_date BETWEEN #{beginDate} AND #{endDate}
+    </select>
+
+    <select id="sumPurchaseReturns" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM pur_return
+        WHERE status = 1 AND deleted = 0 AND return_date BETWEEN #{beginDate} AND #{endDate}
+    </select>
+
+    <select id="sumSalesCost" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(i.cost_amount), 0)
+        FROM sal_order o JOIN sal_order_item i ON i.order_id = o.id
+        WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+    </select>
+
+    <select id="sumSalesReturnCost" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(i.cost_amount), 0)
+        FROM sal_return r JOIN sal_return_item i ON i.return_id = r.id
+        WHERE r.status = 1 AND r.deleted = 0 AND r.return_date BETWEEN #{beginDate} AND #{endDate}
+    </select>
+
+    <select id="sumStockValue" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ROUND(s.quantity * s.avg_cost, 2)), 0)
+        FROM inv_stock s
+        JOIN bas_product p ON p.id = s.product_id AND p.deleted = 0
+        JOIN bas_warehouse w ON w.id = s.warehouse_id AND w.deleted = 0
+    </select>
+
+    <select id="selectSalesByDay" resultType="com.lighterp.module.report.vo.NamedAmountVO">
+        SELECT DATE_FORMAT(order_date, '%Y-%m-%d') AS name,
+               ROUND(SUM(total_qty), 3) AS qty,
+               ROUND(SUM(total_amount), 2) AS amount,
+               COUNT(*) AS order_count
+        FROM sal_order
+        WHERE status = 1 AND deleted = 0 AND order_date BETWEEN #{beginDate} AND #{endDate}
+        GROUP BY DATE_FORMAT(order_date, '%Y-%m-%d')
+    </select>
+
+    <select id="selectPurchaseByDay" resultType="com.lighterp.module.report.vo.NamedAmountVO">
+        SELECT DATE_FORMAT(order_date, '%Y-%m-%d') AS name,
+               ROUND(SUM(total_qty), 3) AS qty,
+               ROUND(SUM(total_amount), 2) AS amount,
+               COUNT(*) AS order_count
+        FROM pur_order
+        WHERE status = 1 AND deleted = 0 AND order_date BETWEEN #{beginDate} AND #{endDate}
+        GROUP BY DATE_FORMAT(order_date, '%Y-%m-%d')
+    </select>
+
+    <select id="selectTopProducts" resultType="com.lighterp.module.report.vo.DashboardTopVO">
+        SELECT p.name AS product_name,
+               ROUND(SUM(i.qty), 3) AS qty,
+               ROUND(SUM(i.amount), 2) AS amount
+        FROM sal_order o
+        JOIN sal_order_item i ON i.order_id = o.id
+        JOIN bas_product p ON p.id = i.product_id
+        WHERE o.status = 1 AND o.deleted = 0 AND o.order_date BETWEEN #{beginDate} AND #{endDate}
+        GROUP BY p.id, p.name
+        ORDER BY SUM(i.amount) DESC, p.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectRecentOrders" resultType="com.lighterp.module.report.vo.RecentOrderVO">
+        SELECT t.type AS type, t.id AS id, t.no AS no, t.partner_name AS partner_name,
+               t.amount AS amount, t.status AS status, t.create_time AS create_time
+        FROM (
+            SELECT 'purchase' AS type, o.id AS id, o.order_no AS no, COALESCE(s.name, '') AS partner_name,
+                   o.total_amount AS amount, o.status AS status, o.create_time AS create_time
+            FROM pur_order o
+            LEFT JOIN bas_supplier s ON s.id = o.supplier_id
+            WHERE o.deleted = 0
+            UNION ALL
+            SELECT 'sales' AS type, o.id AS id, o.order_no AS no, COALESCE(c.name, '') AS partner_name,
+                   o.total_amount AS amount, o.status AS status, o.create_time AS create_time
+            FROM sal_order o
+            LEFT JOIN bas_customer c ON c.id = o.customer_id
+            WHERE o.deleted = 0
+        ) t
+        ORDER BY t.create_time DESC, t.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- ============ 应收 / 应付 明细 ============ -->
+    <select id="selectCustomerSalesOrders" resultType="com.lighterp.module.report.vo.ReceivableDetailRowVO">
+        SELECT order_date AS date, '销售出库' AS type, order_no AS no,
+               total_amount AS amount, received_amount AS settled
+        FROM sal_order
+        WHERE customer_id = #{partnerId} AND status = 1 AND deleted = 0
+        ORDER BY order_date ASC, id ASC
+    </select>
+
+    <select id="selectCustomerSalesReturns" resultType="com.lighterp.module.report.vo.ReceivableDetailRowVO">
+        SELECT return_date AS date, '销售退货' AS type, return_no AS no,
+               -total_amount AS amount, NULL AS settled
+        FROM sal_return
+        WHERE customer_id = #{partnerId} AND status = 1 AND deleted = 0
+        ORDER BY return_date ASC, id ASC
+    </select>
+
+    <select id="selectCustomerReceipts" resultType="com.lighterp.module.report.vo.ReceivableDetailRowVO">
+        SELECT pay_date AS date, '收款' AS type, payment_no AS no,
+               -amount AS amount, amount AS settled
+        FROM fin_payment
+        WHERE partner_id = #{partnerId} AND type = 1
+        ORDER BY pay_date ASC, id ASC
+    </select>
+
+    <select id="selectSupplierPurchaseOrders" resultType="com.lighterp.module.report.vo.ReceivableDetailRowVO">
+        SELECT order_date AS date, '采购入库' AS type, order_no AS no,
+               total_amount AS amount, paid_amount AS settled
+        FROM pur_order
+        WHERE supplier_id = #{partnerId} AND status = 1 AND deleted = 0
+        ORDER BY order_date ASC, id ASC
+    </select>
+
+    <select id="selectSupplierPurchaseReturns" resultType="com.lighterp.module.report.vo.ReceivableDetailRowVO">
+        SELECT return_date AS date, '采购退货' AS type, return_no AS no,
+               -total_amount AS amount, NULL AS settled
+        FROM pur_return
+        WHERE supplier_id = #{partnerId} AND status = 1 AND deleted = 0
+        ORDER BY return_date ASC, id ASC
+    </select>
+
+    <select id="selectSupplierPayments" resultType="com.lighterp.module.report.vo.ReceivableDetailRowVO">
+        SELECT pay_date AS date, '付款' AS type, payment_no AS no,
+               -amount AS amount, amount AS settled
+        FROM fin_payment
+        WHERE partner_id = #{partnerId} AND type = 2
+        ORDER BY pay_date ASC, id ASC
+    </select>
+</mapper>
