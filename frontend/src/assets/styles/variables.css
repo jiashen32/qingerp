@@ -1,0 +1,56 @@
+/**
+ * LightERP 设计变量（设计文档 §7.4）：
+ * 深墨绿/青绿主色 #0f766e + 浅灰背景 #f3f5f7 + 白色卡片 + 深色侧栏 #0f2a2a，圆角 8px。
+ */
+:root {
+  /* 品牌色 */
+  --lr-primary: #0f766e;
+  --lr-primary-dark: #0b5d57;
+  --lr-primary-light: #14b8a6;
+  --lr-primary-soft: #e7f1f0;
+
+  /* 背景与文字 */
+  --lr-bg: #f3f5f7;
+  --lr-card-bg: #ffffff;
+  --lr-text: #1f2937;
+  --lr-text-secondary: #6b7280;
+  --lr-text-muted: #9ca3af;
+  --lr-border: #e5e7eb;
+
+  /* 侧栏 */
+  --lr-sidebar-bg: #0f2a2a;
+  --lr-sidebar-bg-hover: #163a3a;
+  --lr-sidebar-text: #cbd5e1;
+  --lr-sidebar-active-bg: #115e59;
+  --lr-sidebar-active-text: #ffffff;
+  --lr-sidebar-brand: #5eead4;
+
+  /* 语义色 */
+  --lr-success: #16a34a;
+  --lr-warning: #d97706;
+  --lr-danger: #dc2626;
+  --lr-info: #6b7280;
+
+  /* 尺寸 */
+  --lr-radius: 8px;
+  --lr-radius-sm: 6px;
+  --lr-sidebar-width: 220px;
+  --lr-sidebar-collapsed-width: 64px;
+  --lr-navbar-height: 56px;
+  --lr-shadow: 0 1px 3px rgba(15, 42, 42, 0.08), 0 1px 2px rgba(15, 42, 42, 0.04);
+
+  /* 字体 */
+  --lr-font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  /* Element Plus 主题变量覆盖：主色改为 #0f766e 系 */
+  --el-color-primary: #0f766e;
+  --el-color-primary-light-3: #579f9a;
+  --el-color-primary-light-5: #87bab6;
+  --el-color-primary-light-7: #b7d6d3;
+  --el-color-primary-light-8: #cfe3e2;
+  --el-color-primary-light-9: #e7f1f0;
+  --el-color-primary-dark-2: #0c5e58;
+  --el-border-radius-base: 6px;
+  --el-font-family: var(--lr-font-family);
+}

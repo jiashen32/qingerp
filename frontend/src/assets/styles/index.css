@@ -1,0 +1,150 @@
+/* 全局基础样式 */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--lr-font-family);
+  font-size: 14px;
+  color: var(--lr-text);
+  background: var(--lr-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: var(--lr-primary);
+  text-decoration: none;
+}
+
+/* 通用页面容器 */
+.page-container {
+  padding: 16px;
+}
+
+/* 搜索栏：白色卡片内联表单 */
+.search-bar {
+  background: var(--lr-card-bg);
+  border-radius: var(--lr-radius);
+  box-shadow: var(--lr-shadow);
+  padding: 16px 16px 0;
+  margin-bottom: 16px;
+}
+
+.search-bar .el-form-item {
+  margin-bottom: 16px;
+  margin-right: 16px;
+}
+
+/* 表格卡片 */
+.table-card {
+  background: var(--lr-card-bg);
+  border-radius: var(--lr-radius);
+  box-shadow: var(--lr-shadow);
+  padding: 16px;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.table-toolbar .toolbar-left,
+.table-toolbar .toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 金额右对齐 */
+.money,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.text-primary {
+  color: var(--lr-primary);
+}
+
+.text-danger {
+  color: var(--lr-danger);
+}
+
+.text-success {
+  color: var(--lr-success);
+}
+
+.text-warning {
+  color: var(--lr-warning);
+}
+
+.text-muted {
+  color: var(--lr-text-muted);
+}
+
+/* 分页条 */
+.pagination-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 16px;
+}
+
+/* 标题 */
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lr-text);
+  margin: 0;
+}
+
+/* NProgress 主题色 */
+#nprogress .bar {
+  background: var(--lr-primary) !important;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px var(--lr-primary), 0 0 5px var(--lr-primary) !important;
+}
+
+/* Element Plus 细节微调 */
+.el-table th.el-table__cell {
+  background: #f8fafc;
+  color: #374151;
+  font-weight: 600;
+}
+
+.el-card {
+  --el-card-border-radius: var(--lr-radius);
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
