@@ -1,0 +1,9 @@
+.mini-chart-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.mini-chart-canvas {
+  width: 100%;
+  display: block;
+}

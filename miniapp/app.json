@@ -1,0 +1,50 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/home/index",
+    "pages/stock/index",
+    "pages/order/list",
+    "pages/mine/index",
+    "pages/stock/detail",
+    "pages/stock/in",
+    "pages/stock/out",
+    "pages/sale/create",
+    "pages/check/list",
+    "pages/check/detail",
+    "pages/order/detail",
+    "pages/report/brief"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#0f766e",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "轻舟进销存",
+    "backgroundColor": "#f3f5f7",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#6b7280",
+    "selectedColor": "#0f766e",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/stock/index",
+        "text": "库存"
+      },
+      {
+        "pagePath": "pages/order/list",
+        "text": "单据"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

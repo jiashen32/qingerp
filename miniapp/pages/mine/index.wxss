@@ -1,0 +1,97 @@
+.mine-page {
+  min-height: 100vh;
+  background: #f3f5f7;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  padding: 48rpx 32rpx 72rpx;
+  background: linear-gradient(135deg, #0f766e 0%, #0b5d57 100%);
+  color: #ffffff;
+}
+
+.avatar {
+  width: 112rpx;
+  height: 112rpx;
+  line-height: 112rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #0f766e;
+  font-size: 48rpx;
+  font-weight: 700;
+  margin-right: 24rpx;
+  flex-shrink: 0;
+}
+
+.name {
+  font-size: 38rpx;
+  font-weight: 700;
+}
+
+.sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  opacity: 0.85;
+}
+
+.body {
+  margin-top: -40rpx;
+}
+
+.menu-card {
+  padding: 0 24rpx;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100rpx;
+  font-size: 30rpx;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.arrow {
+  color: #9ca3af;
+  font-size: 36rpx;
+}
+
+.logout-btn {
+  margin-top: 32rpx;
+}
+
+.mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.5);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+}
+
+.pwd-panel {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 24rpx 24rpx 0 0;
+  padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.pwd-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 12rpx;
+}
+
+.pwd-actions .btn {
+  flex: 1;
+}

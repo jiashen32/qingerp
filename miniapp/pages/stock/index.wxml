@@ -1,0 +1,56 @@
+<view class="stock-page">
+  <!-- 搜索栏 -->
+  <view class="search-bar">
+    <view class="search-input-wrap">
+      <input
+        class="search-input"
+        placeholder="搜索商品名称 / 编码 / 条码"
+        value="{{keyword}}"
+        confirm-type="search"
+        bindinput="onKeywordInput"
+        bindconfirm="onSearch"
+      />
+      <view class="scan-btn" bindtap="onScanTap">扫码</view>
+    </view>
+    <view class="filter-row">
+      <picker
+        class="filter-picker"
+        mode="selector"
+        range="{{warehouses}}"
+        range-key="name"
+        value="{{warehouseIndex}}"
+        bindchange="onWarehouseChange"
+      >
+        <view class="picker-box filter-box">
+          <text class="ellipsis">{{warehouses[warehouseIndex].name || '全部仓库'}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+      <view class="warn-switch {{warnMode ? 'active' : ''}}" bindtap="onToggleWarn">
+        仅看预警
+      </view>
+      <view class="search-btn" bindtap="onSearch">查询</view>
+    </view>
+  </view>
+
+  <!-- 快捷操作 -->
+  <view class="quick-row">
+    <view class="quick-btn" bindtap="goStockIn">↓ 扫码入库</view>
+    <view class="quick-btn" bindtap="goStockOut">↑ 扫码出库</view>
+  </view>
+
+  <!-- 列表 -->
+  <view class="container list-wrap">
+    <view class="total-line muted">共 {{total}} 条库存记录</view>
+    <product-card
+      wx:for="{{list}}"
+      wx:key="id"
+      item="{{item}}"
+      bindtap="onItemTap"
+    />
+    <empty wx:if="{{!loading && list.length === 0}}" text="暂无库存记录" tip="换个关键字或仓库试试" />
+    <view wx:if="{{list.length > 0}}" class="load-more">
+      {{finished ? '没有更多了' : loading ? '加载中…' : '上拉加载更多'}}
+    </view>
+  </view>
+</view>

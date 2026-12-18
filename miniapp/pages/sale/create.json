@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "移动开单",
+  "usingComponents": {
+    "empty": "../../components/empty/empty"
+  }
+}

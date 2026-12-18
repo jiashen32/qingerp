@@ -1,0 +1,6 @@
+<view class="empty-box">
+  <view class="empty-icon">📭</view>
+  <view class="empty-text">{{text}}</view>
+  <view wx:if="{{tip}}" class="empty-tip">{{tip}}</view>
+  <view wx:if="{{actionText}}" class="empty-btn" bindtap="onAction">{{actionText}}</view>
+</view>

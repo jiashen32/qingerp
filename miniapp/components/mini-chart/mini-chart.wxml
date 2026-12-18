@@ -1,0 +1,8 @@
+<view class="mini-chart-wrap">
+  <canvas
+    id="mini-chart"
+    type="2d"
+    class="mini-chart-canvas"
+    style="height: {{height}}rpx;"
+  />
+</view>

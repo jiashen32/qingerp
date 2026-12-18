@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "扫码出库",
+  "usingComponents": {
+    "empty": "../../components/empty/empty"
+  }
+}

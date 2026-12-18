@@ -1,0 +1,39 @@
+<view class="brief-page">
+  <view wx:if="{{loading}}" class="load-more">加载中…</view>
+
+  <view wx:else class="container">
+    <!-- 指标卡 -->
+    <view class="stat-grid">
+      <stat-card
+        wx:for="{{cards}}"
+        wx:key="key"
+        label="{{item.label}}"
+        value="{{item.value}}"
+        tone="{{item.tone}}"
+      />
+    </view>
+
+    <!-- 7 日销售趋势 -->
+    <view class="card">
+      <view class="section-title">近 7 日销售趋势</view>
+      <mini-chart wx:if="{{weekTrend.length > 0}}" data="{{weekTrend}}" type="bar" height="{{320}}" />
+      <empty wx:else text="近 7 日暂无销售数据" />
+    </view>
+
+    <!-- Top3 -->
+    <view class="card">
+      <view class="section-title">近 30 日销售 Top3</view>
+      <view wx:for="{{topProducts}}" wx:key="rank" class="list-item row-between">
+        <view class="row flex-1">
+          <view class="rank rank-{{item.rank}}">{{item.rank}}</view>
+          <view class="flex-1">
+            <view class="t-name ellipsis">{{item.productName}}</view>
+            <view class="muted small">数量 {{item.qtyText}}</view>
+          </view>
+        </view>
+        <view class="t-amount">{{item.amountText}}</view>
+      </view>
+      <empty wx:if="{{topProducts.length === 0}}" text="暂无销售排行数据" />
+    </view>
+  </view>
+</view>

@@ -1,0 +1,50 @@
+.order-detail-page {
+  min-height: 100vh;
+  background: #f3f5f7;
+  padding-bottom: 40rpx;
+}
+
+.d-no {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14rpx;
+  font-size: 26rpx;
+  gap: 24rpx;
+}
+
+.amount-val {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.small {
+  font-size: 22rpx;
+}
+
+.i-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.i-right {
+  text-align: right;
+  margin-left: 20rpx;
+}
+
+.i-amount {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #0f766e;
+  font-variant-numeric: tabular-nums;
+}
+
+.void-wrap {
+  padding: 8rpx 24rpx 40rpx;
+}

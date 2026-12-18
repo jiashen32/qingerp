@@ -1,0 +1,100 @@
+<view class="scan-page">
+  <view class="container">
+    <!-- 商品选择 -->
+    <view class="card">
+      <view class="section-title">添加商品</view>
+      <view class="add-row">
+        <input
+          class="input flex-1"
+          placeholder="搜索商品名称 / 编码 / 条码"
+          value="{{keyword}}"
+          bindinput="onKeywordInput"
+        />
+        <button class="btn btn-primary btn-sm scan-add-btn" bindtap="onScanTap">扫码</button>
+      </view>
+      <view wx:if="{{searching}}" class="muted small" style="margin-top: 12rpx;">搜索中…</view>
+      <view wx:if="{{searchResults.length > 0}}" class="search-results">
+        <view
+          wx:for="{{searchResults}}"
+          wx:key="id"
+          class="list-item row-between"
+          data-index="{{index}}"
+          bindtap="onPickProduct"
+        >
+          <view class="flex-1">
+            <view class="r-name ellipsis">{{item.name}}</view>
+            <view class="muted small">{{item.skuNo}} {{item.spec ? '· ' + item.spec : ''}}</view>
+          </view>
+          <view class="r-price">售价 {{item.salePrice === null || item.salePrice === undefined ? '—' : item.salePrice}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 已选明细 -->
+    <view class="card">
+      <view class="section-title">出库明细（{{items.length}}）</view>
+      <view wx:for="{{items}}" wx:key="productId" class="item-row">
+        <view class="row-between">
+          <view class="flex-1">
+            <view class="r-name ellipsis">{{item.productName}}</view>
+            <view class="muted small">{{item.spec}} {{item.unit ? '/ ' + item.unit : ''}}</view>
+          </view>
+          <view class="remove-btn" data-index="{{index}}" bindtap="onRemoveItem">删除</view>
+        </view>
+        <view class="item-inputs">
+          <view class="input-field">
+            <text class="field-label">数量</text>
+            <input class="input field-input" type="digit" value="{{item.qty}}" data-index="{{index}}" bindinput="onQtyInput" />
+          </view>
+          <view class="input-field">
+            <text class="field-label">单价</text>
+            <input class="input field-input" type="digit" value="{{item.price}}" data-index="{{index}}" bindinput="onPriceInput" />
+          </view>
+          <view class="item-amount">
+            <text class="field-label">金额</text>
+            <text class="amount-val">{{item.amountText}}</text>
+          </view>
+        </view>
+      </view>
+      <empty wx:if="{{items.length === 0}}" text="尚未添加商品" tip="扫码或搜索添加要出库的商品" />
+      <view wx:if="{{items.length > 0}}" class="total-row">
+        <text>合计数量 <text class="total-val">{{totalQtyText}}</text></text>
+        <text>合计金额 <text class="total-val">{{totalAmountText}}</text></text>
+      </view>
+    </view>
+
+    <!-- 单据信息 -->
+    <view class="card">
+      <view class="section-title">单据信息</view>
+      <view class="form-item">
+        <text class="form-label">出库仓库</text>
+        <picker mode="selector" range="{{warehouses}}" range-key="name" value="{{warehouseIndex}}" bindchange="onWarehouseChange">
+          <view class="picker-box">
+            <text>{{warehouses[warehouseIndex].name || '请选择仓库'}}</text>
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+      </view>
+      <view class="form-item">
+        <text class="form-label">客户</text>
+        <picker mode="selector" range="{{customers}}" range-key="name" value="{{customerIndex < 0 ? 0 : customerIndex}}" bindchange="onCustomerChange">
+          <view class="picker-box">
+            <text class="{{customerIndex < 0 ? 'placeholder' : ''}}">{{customerIndex < 0 ? '请选择客户' : customers[customerIndex].name}}</text>
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+      </view>
+      <view class="form-item">
+        <text class="form-label">备注</text>
+        <input class="input" placeholder="选填" value="{{remark}}" bindinput="onRemarkInput" />
+      </view>
+    </view>
+
+    <view class="safe-bottom"></view>
+  </view>
+
+  <view class="fixed-bottom">
+    <button class="btn btn-ghost" bindtap="onScanTap">继续扫码</button>
+    <button class="btn btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">提交出库</button>
+  </view>
+</view>

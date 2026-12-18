@@ -1,0 +1,69 @@
+.login-page {
+  min-height: 100vh;
+  padding: 60rpx 40rpx;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #0f766e 0%, #0f2a2a 42%, #f3f5f7 42%, #f3f5f7 100%);
+}
+
+.checking {
+  padding-top: 200rpx;
+  text-align: center;
+  color: #e7f1f0;
+  font-size: 28rpx;
+}
+
+.hero {
+  text-align: center;
+  padding: 20rpx 0 60rpx;
+  color: #ffffff;
+}
+
+.logo {
+  width: 120rpx;
+  height: 120rpx;
+  line-height: 120rpx;
+  margin: 0 auto 20rpx;
+  border-radius: 28rpx;
+  background: #ffffff;
+  color: #0f766e;
+  font-size: 64rpx;
+  font-weight: 700;
+  box-shadow: 0 8rpx 24rpx rgba(15, 42, 42, 0.25);
+}
+
+.title {
+  font-size: 44rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+}
+
+.subtitle {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  opacity: 0.8;
+}
+
+.tip {
+  font-size: 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.link-row {
+  text-align: center;
+  margin-top: 28rpx;
+  color: #0f766e;
+  font-size: 26rpx;
+}
+
+.dev-form {
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 2rpx solid #e5e7eb;
+}
+
+.footer-tip {
+  margin-top: 32rpx;
+  text-align: center;
+  font-size: 22rpx;
+  line-height: 1.7;
+}

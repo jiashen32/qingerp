@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "经营简报",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "stat-card": "../../components/stat-card/stat-card",
+    "mini-chart": "../../components/mini-chart/mini-chart",
+    "empty": "../../components/empty/empty"
+  }
+}

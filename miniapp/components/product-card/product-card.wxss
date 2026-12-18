@@ -1,0 +1,39 @@
+.product-card {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(15, 42, 42, 0.06);
+}
+
+.p-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.p-spec {
+  font-size: 24rpx;
+  margin-top: 6rpx;
+}
+
+.p-right {
+  text-align: right;
+  margin-left: 20rpx;
+}
+
+.p-qty {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #0f766e;
+  font-variant-numeric: tabular-nums;
+}
+
+.p-avg {
+  font-size: 22rpx;
+  margin-top: 6rpx;
+}
+
+.p-warn {
+  margin-top: 12rpx;
+}

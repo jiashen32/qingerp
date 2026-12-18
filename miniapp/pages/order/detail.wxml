@@ -1,0 +1,70 @@
+<view class="order-detail-page">
+  <view wx:if="{{loading}}" class="load-more">加载中…</view>
+
+  <block wx:elif="{{detail}}">
+    <view class="container">
+      <!-- 单头 -->
+      <view class="card">
+        <view class="row-between">
+          <view class="d-no">{{detail.orderNo || detail.returnNo || detail.adjustNo || detail.checkNo || detail.transferNo || '—'}}</view>
+          <text class="tag {{detail.status === 1 ? 'tag-success' : detail.status === 2 ? 'tag-danger' : 'tag-info'}}">
+            {{detail.statusName || (detail.status === 1 ? '已生效' : detail.status === 2 ? '已作废' : '草稿')}}
+          </text>
+        </view>
+        <view class="info-row">
+          <text class="muted">单据类型</text>
+          <text>{{groupLabel}}单据</text>
+        </view>
+        <view class="info-row" wx:if="{{detail.supplierName || detail.customerName}}">
+          <text class="muted">{{detail.supplierName ? '供应商' : '客户'}}</text>
+          <text>{{detail.supplierName || detail.customerName}}</text>
+        </view>
+        <view class="info-row" wx:if="{{detail.warehouseName}}">
+          <text class="muted">仓库</text>
+          <text>{{detail.warehouseName}}</text>
+        </view>
+        <view class="info-row" wx:if="{{detail.orderDate || detail.returnDate || detail.checkDate || detail.transferDate}}">
+          <text class="muted">业务日期</text>
+          <text>{{detail.orderDate || detail.returnDate || detail.checkDate || detail.transferDate}}</text>
+        </view>
+        <view class="info-row" wx:if="{{detail.totalAmount !== undefined && detail.totalAmount !== null}}">
+          <text class="muted">单据金额</text>
+          <text class="amount-val">{{detail.totalAmount}}</text>
+        </view>
+        <view class="info-row" wx:if="{{detail.remark}}">
+          <text class="muted">备注</text>
+          <text>{{detail.remark}}</text>
+        </view>
+        <view class="info-row" wx:if="{{detail.createTime}}">
+          <text class="muted">创建时间</text>
+          <text>{{detail.createTime}}</text>
+        </view>
+      </view>
+
+      <!-- 明细 -->
+      <view class="card">
+        <view class="section-title">单据明细（{{items.length}}）</view>
+        <view wx:for="{{items}}" wx:key="id" class="list-item">
+          <view class="row-between">
+            <view class="flex-1">
+              <view class="i-name ellipsis">{{item.productName}}</view>
+              <view class="muted small">{{item.skuNo}} {{item.spec ? '· ' + item.spec : ''}} {{item.unit ? '/ ' + item.unit : ''}}</view>
+            </view>
+            <view class="i-right">
+              <view class="i-amount">{{item.amountText}}</view>
+              <view class="muted small">{{item.qtyText}} × {{item.priceText}}</view>
+            </view>
+          </view>
+        </view>
+        <empty wx:if="{{items.length === 0}}" text="暂无明细" />
+      </view>
+    </view>
+
+    <!-- 作废按钮 -->
+    <view wx:if="{{canVoid}}" class="void-wrap">
+      <button class="btn btn-danger" loading="{{voiding}}" disabled="{{voiding}}" bindtap="onVoid">作废该单据</button>
+    </view>
+  </block>
+
+  <empty wx:else text="单据不存在或无权查看" action-text="返回" bind:action="goBack" />
+</view>

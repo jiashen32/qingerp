@@ -1,0 +1,47 @@
+<view class="mine-page">
+  <view class="profile-head">
+    <view class="avatar">{{(user.nickname || user.username || '用')[0]}}</view>
+    <view class="flex-1">
+      <view class="name">{{user.nickname || user.username || '未登录'}}</view>
+      <view class="sub">{{user.username || ''}} · {{roleText || '暂无角色'}}</view>
+    </view>
+  </view>
+
+  <view class="container body">
+    <view class="card menu-card">
+      <view class="menu-item" bindtap="openPwd">
+        <text>修改密码</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu-item" bindtap="onUnbind">
+        <text>解绑微信</text>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+
+    <button class="btn btn-danger logout-btn" bindtap="onLogout">退出登录</button>
+  </view>
+
+  <!-- 修改密码弹层 -->
+  <view wx:if="{{showPwd}}" class="mask" bindtap="closePwd">
+    <view class="pwd-panel" catchtap="noop">
+      <view class="section-title">修改密码</view>
+      <view class="form-item">
+        <text class="form-label">原密码</text>
+        <input class="input" password placeholder="请输入原密码" value="{{oldPassword}}" bindinput="onOldPwdInput" />
+      </view>
+      <view class="form-item">
+        <text class="form-label">新密码</text>
+        <input class="input" password placeholder="至少 6 位" value="{{newPassword}}" bindinput="onNewPwdInput" />
+      </view>
+      <view class="form-item">
+        <text class="form-label">确认新密码</text>
+        <input class="input" password placeholder="再次输入新密码" value="{{confirmPassword}}" bindinput="onConfirmPwdInput" />
+      </view>
+      <view class="pwd-actions">
+        <button class="btn btn-ghost" bindtap="closePwd">取消</button>
+        <button class="btn btn-primary" loading="{{saving}}" disabled="{{saving}}" bindtap="onSubmitPwd">确认修改</button>
+      </view>
+    </view>
+  </view>
+</view>

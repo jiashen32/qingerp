@@ -1,0 +1,37 @@
+<view class="order-list-page">
+  <!-- 分组 tab -->
+  <view class="tab-bar">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab-item {{activeTab === item.key ? 'active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onTabTap"
+    >{{item.label}}</view>
+  </view>
+
+  <!-- 状态筛选 -->
+  <view class="filter-row">
+    <picker class="filter-picker" mode="selector" range="{{statusOptions}}" range-key="label" value="{{statusIndex}}" bindchange="onStatusChange">
+      <view class="picker-box filter-box">
+        <text>{{statusOptions[statusIndex].label}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+    <text class="total-line muted">共 {{total}} 张单据</text>
+  </view>
+
+  <!-- 列表 -->
+  <view class="container">
+    <order-card
+      wx:for="{{list}}"
+      wx:key="id"
+      item="{{item}}"
+      bindtap="onItemTap"
+    />
+    <empty wx:if="{{!loading && list.length === 0}}" text="暂无单据" tip="切换分组或状态筛选试试" />
+    <view wx:if="{{list.length > 0}}" class="load-more">
+      {{finished ? '没有更多了' : loading ? '加载中…' : '上拉加载更多'}}
+    </view>
+  </view>
+</view>

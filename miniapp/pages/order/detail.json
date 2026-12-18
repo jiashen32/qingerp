@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "单据详情",
+  "usingComponents": {
+    "empty": "../../components/empty/empty"
+  }
+}

@@ -1,0 +1,64 @@
+<view class="detail-page">
+  <view wx:if="{{loading}}" class="load-more">加载中…</view>
+
+  <block wx:else>
+    <view wx:if="{{detail}}" class="container">
+      <!-- 商品信息 -->
+      <view class="card">
+        <view class="p-title">{{detail.productName || '—'}}</view>
+        <view class="p-sub muted">{{detail.skuNo || ''}} {{detail.spec ? '· ' + detail.spec : ''}} {{detail.unit ? '/ ' + detail.unit : ''}}</view>
+        <view class="stat-row">
+          <view class="stat-col">
+            <view class="stat-num">{{totalQtyText}}</view>
+            <view class="stat-label">总库存数量</view>
+          </view>
+          <view class="stat-col">
+            <view class="stat-num">{{totalValueText}}</view>
+            <view class="stat-label">总库存金额</view>
+          </view>
+        </view>
+        <view class="price-row">
+          <text class="muted">参考进价 {{purchasePriceText}}</text>
+          <text class="muted">参考售价 {{salePriceText}}</text>
+        </view>
+      </view>
+
+      <!-- 各仓库存 -->
+      <view class="card">
+        <view class="section-title">各仓库存</view>
+        <view wx:for="{{stocks}}" wx:key="warehouseId" class="list-item row-between">
+          <view>
+            <view class="wh-name">{{item.warehouseName}}</view>
+            <view class="muted small">均价 {{item.avgCostText}}</view>
+          </view>
+          <view class="wh-right">
+            <view class="wh-qty">{{item.quantityText}}</view>
+            <view class="muted small">金额 {{item.stockValueText}}</view>
+          </view>
+        </view>
+        <empty wx:if="{{stocks.length === 0}}" text="暂无仓库库存" />
+      </view>
+
+      <!-- 最近流水 -->
+      <view class="card">
+        <view class="section-title">最近 10 条流水</view>
+        <view wx:for="{{flows}}" wx:key="id" class="list-item">
+          <view class="row-between">
+            <view class="row">
+              <text class="tag tag-primary">{{item.bizTypeName}}</text>
+              <text class="flow-no">{{item.bizNo}}</text>
+            </view>
+            <text class="flow-qty {{item.direction === 1 ? 'text-success' : 'text-danger'}}">{{item.qtyText}}</text>
+          </view>
+          <view class="row-between flow-sub">
+            <text class="muted small">{{item.bizDate}}</text>
+            <text class="muted small">结存 {{item.afterQtyText}}</text>
+          </view>
+        </view>
+        <empty wx:if="{{flows.length === 0}}" text="暂无库存流水" />
+      </view>
+    </view>
+
+    <empty wx:else text="未找到该商品库存信息" action-text="返回" bind:action="goBack" />
+  </block>
+</view>

@@ -1,0 +1,15 @@
+<view class="product-card" bindtap="onTap">
+  <view class="row-between">
+    <view class="flex-1">
+      <view class="p-name ellipsis">{{item.productName || '—'}}</view>
+      <view class="p-spec muted">{{item.spec || ''}} {{item.unit ? '/ ' + item.unit : ''}}</view>
+    </view>
+    <view class="p-right">
+      <view class="p-qty">{{qtyText}}</view>
+      <view class="p-avg muted">均价 {{avgCostText}}</view>
+    </view>
+  </view>
+  <view wx:if="{{warnText}}" class="p-warn">
+    <text class="tag {{warnClass}}">{{warnText}}</text>
+  </view>
+</view>

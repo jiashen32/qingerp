@@ -1,0 +1,45 @@
+<view class="check-list-page">
+  <view class="filter-bar">
+    <picker class="filter-picker" mode="selector" range="{{warehouses}}" range-key="name" value="{{warehouseIndex}}" bindchange="onWarehouseChange">
+      <view class="picker-box filter-box">
+        <text class="ellipsis">{{warehouses[warehouseIndex].name || '选择仓库'}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+    <picker class="filter-picker" mode="selector" range="{{statusOptions}}" range-key="label" value="{{statusIndex}}" bindchange="onStatusChange">
+      <view class="picker-box filter-box">
+        <text>{{statusOptions[statusIndex].label}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+    <view class="create-btn" bindtap="onCreate">新建盘点</view>
+  </view>
+
+  <view class="container">
+    <view class="total-line muted">共 {{total}} 张盘点单</view>
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      class="card check-card"
+      data-id="{{item.id}}"
+      bindtap="onItemTap"
+    >
+      <view class="row-between">
+        <view class="c-no">{{item.checkNo}}</view>
+        <text class="tag {{item.status === 1 ? 'tag-success' : item.status === 2 ? 'tag-danger' : 'tag-info'}}">{{item.statusText}}</text>
+      </view>
+      <view class="row-between c-row">
+        <text class="secondary">{{item.warehouseName || '—'}}</text>
+        <text class="muted">明细 {{item.itemCount || 0}} 行</text>
+      </view>
+      <view class="row-between c-row">
+        <text class="muted small">盘点日期 {{item.checkDateText}}</text>
+        <text class="muted small">{{item.remark || ''}}</text>
+      </view>
+    </view>
+    <empty wx:if="{{!loading && list.length === 0}}" text="暂无盘点单" tip="点击右上角「新建盘点」按仓库生成盘点单" />
+    <view wx:if="{{list.length > 0}}" class="load-more">
+      {{finished ? '没有更多了' : loading ? '加载中…' : '上拉加载更多'}}
+    </view>
+  </view>
+</view>

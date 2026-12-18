@@ -1,0 +1,31 @@
+.order-card {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(15, 42, 42, 0.06);
+}
+
+.o-no {
+  margin-left: 14rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.o-body {
+  margin-top: 16rpx;
+}
+
+.o-amount {
+  margin-left: 20rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #0f766e;
+  font-variant-numeric: tabular-nums;
+}
+
+.o-time {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+}

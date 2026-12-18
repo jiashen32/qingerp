@@ -1,0 +1,74 @@
+.check-detail-page {
+  min-height: 100vh;
+  background: #f3f5f7;
+}
+
+.d-no {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14rpx;
+  font-size: 26rpx;
+}
+
+.small {
+  font-size: 22rpx;
+}
+
+.item-row {
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+
+.item-row:last-of-type {
+  border-bottom: none;
+}
+
+.i-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.qty-row {
+  display: flex;
+  align-items: flex-end;
+  margin-top: 14rpx;
+  gap: 16rpx;
+}
+
+.qty-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.diff-col {
+  text-align: right;
+}
+
+.qty-label {
+  display: block;
+  font-size: 22rpx;
+  color: #6b7280;
+  margin-bottom: 6rpx;
+}
+
+.qty-val {
+  display: block;
+  height: 68rpx;
+  line-height: 68rpx;
+  font-size: 28rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.actual-input {
+  height: 68rpx;
+  font-size: 28rpx;
+  background: #ffffff;
+  border-color: #0f766e;
+}

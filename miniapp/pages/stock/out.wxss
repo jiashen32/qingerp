@@ -1,0 +1,110 @@
+.scan-page {
+  min-height: 100vh;
+  background: #f3f5f7;
+}
+
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.scan-add-btn {
+  flex-shrink: 0;
+  height: 80rpx;
+  margin: 0;
+}
+
+.search-results {
+  margin-top: 12rpx;
+  border-top: 2rpx solid #f1f5f9;
+}
+
+.r-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.r-price {
+  font-size: 24rpx;
+  color: #0f766e;
+  margin-left: 16rpx;
+  white-space: nowrap;
+}
+
+.small {
+  font-size: 22rpx;
+}
+
+.item-row {
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+
+.item-row:last-of-type {
+  border-bottom: none;
+}
+
+.remove-btn {
+  color: #dc2626;
+  font-size: 24rpx;
+  padding: 8rpx 16rpx;
+  margin-left: 16rpx;
+}
+
+.item-inputs {
+  display: flex;
+  align-items: flex-end;
+  margin-top: 16rpx;
+  gap: 16rpx;
+}
+
+.input-field {
+  flex: 1;
+}
+
+.field-label {
+  display: block;
+  font-size: 22rpx;
+  color: #6b7280;
+  margin-bottom: 6rpx;
+}
+
+.field-input {
+  height: 68rpx;
+  font-size: 28rpx;
+}
+
+.item-amount {
+  flex: 1;
+  text-align: right;
+}
+
+.amount-val {
+  display: block;
+  height: 68rpx;
+  line-height: 68rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #0f766e;
+  font-variant-numeric: tabular-nums;
+}
+
+.total-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 32rpx;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 2rpx solid #f1f5f9;
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+.total-val {
+  color: #0f766e;
+  font-weight: 700;
+  font-size: 30rpx;
+  font-variant-numeric: tabular-nums;
+}

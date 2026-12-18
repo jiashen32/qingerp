@@ -1,0 +1,50 @@
+<view class="home-page">
+  <view class="header">
+    <view class="greet">{{greeting}}，{{user.nickname || user.username || '朋友'}}</view>
+    <view class="role-line">{{roleText || '暂无角色'}}</view>
+  </view>
+
+  <view class="body">
+    <!-- 指标卡 -->
+    <view class="stat-grid">
+      <stat-card
+        wx:for="{{cards}}"
+        wx:key="key"
+        label="{{item.label}}"
+        value="{{item.value}}"
+        tone="{{item.tone}}"
+        data-key="{{item.key}}"
+        bindtap="onWarningTap"
+      />
+    </view>
+
+    <!-- 角色入口 -->
+    <view class="card" wx:if="{{entries.length > 0}}">
+      <view class="section-title">常用功能</view>
+      <view class="entry-grid">
+        <view
+          class="entry-item"
+          wx:for="{{entries}}"
+          wx:key="key"
+          data-entry="{{item}}"
+          bindtap="onEntryTap"
+        >
+          <view class="entry-icon">{{item.icon}}</view>
+          <view class="entry-label">{{item.label}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="card" wx:else>
+      <empty text="暂无可用的功能入口" tip="请联系管理员分配角色权限" />
+    </view>
+
+    <!-- 7 日销售趋势（老板/管理员） -->
+    <view class="card" wx:if="{{showTrend}}">
+      <view class="trend-head">
+        <view class="section-title" style="margin-bottom: 0;">近 7 日销售趋势</view>
+        <view class="trend-link" bindtap="goBrief">查看经营简报 ›</view>
+      </view>
+      <mini-chart data="{{weekTrend}}" type="bar" height="{{280}}" />
+    </view>
+  </view>
+</view>

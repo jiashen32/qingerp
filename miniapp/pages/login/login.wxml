@@ -1,0 +1,51 @@
+<view class="login-page">
+  <view wx:if="{{checking}}" class="checking">正在检查登录状态…</view>
+
+  <block wx:else>
+    <!-- 品牌头 -->
+    <view class="hero">
+      <view class="logo">轻</view>
+      <view class="title">轻舟进销存</view>
+      <view class="subtitle">LightERP 移动端</view>
+    </view>
+
+    <!-- 账号绑定表单 -->
+    <view wx:if="{{needBind}}" class="card">
+      <view class="section-title">绑定 ERP 账号</view>
+      <view class="tip secondary">首次使用微信登录，请绑定已有 ERP 账号</view>
+      <view class="form-item">
+        <text class="form-label">账号</text>
+        <input class="input" placeholder="请输入用户名" value="{{bindUsername}}" bindinput="onBindUsernameInput" />
+      </view>
+      <view class="form-item">
+        <text class="form-label">密码</text>
+        <input class="input" placeholder="请输入密码" password value="{{bindPassword}}" bindinput="onBindPasswordInput" />
+      </view>
+      <button class="btn btn-primary" loading="{{loading}}" disabled="{{loading}}" bindtap="onBindSubmit">绑定并登录</button>
+      <view class="link-row" bindtap="onCancelBind">返回微信登录</view>
+    </view>
+
+    <!-- 主登录区 -->
+    <view wx:else class="card">
+      <button class="btn btn-primary" loading="{{loading}}" disabled="{{loading}}" bindtap="onWxLogin">微信一键登录</button>
+
+      <view class="link-row" bindtap="onToggleDevMode">
+        {{devMode ? '收起账号密码登录' : '账号密码登录（开发模式）'}}
+      </view>
+
+      <view wx:if="{{devMode}}" class="dev-form">
+        <view class="form-item">
+          <text class="form-label">账号</text>
+          <input class="input" placeholder="请输入用户名" value="{{username}}" bindinput="onUsernameInput" />
+        </view>
+        <view class="form-item">
+          <text class="form-label">密码</text>
+          <input class="input" placeholder="请输入密码" password value="{{password}}" bindinput="onPasswordInput" />
+        </view>
+        <button class="btn btn-ghost" loading="{{loading}}" disabled="{{loading}}" bindtap="onDevLogin">账号密码登录</button>
+      </view>
+    </view>
+
+    <view class="footer-tip muted">开发模式演示账号：admin / admin123，purchaser、sales、warehouse、boss 密码 123456</view>
+  </block>
+</view>
