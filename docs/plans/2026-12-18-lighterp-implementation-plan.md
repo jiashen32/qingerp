@@ -409,18 +409,16 @@ docs/{superpowers/specs/,plans/,reviews/,demo/}
 
 ---
 
-## 任务 18：演示视频、README 与收尾
+## 任务 18：README 与收尾（演示视频按用户要求省略）
 
 **文件：**
 - 创建：`docs/demo/演示脚本.md`、`docs/demo/lighterp-demo.mp4`、`docs/demo/screenshots/*`（供视频使用）、`docs/demo/video/*`（PPT/片段/音频中间产物）、`README.md`、`scripts/make-video.py`（截图/录屏切片 + 字幕 + TTS 配音 + ffmpeg 合成）。
 - 工具：PyPI `imageio-ffmpeg`（ffmpeg 二进制）；Windows SAPI 中文语音（Huihui）或 `edge-tts`（备用）生成旁白；PIL（Pillow）绘制片头/片尾/字幕卡（Pillow 是否可用需检查，否则用 HTML + Playwright 截图生成幻灯片卡片——**决定**：用 Playwright 把 HTML 幻灯片渲染成 1920×1080 PNG，TTS 生成 mp3/wav，ffmpeg 按每页时长合成视频并烧录字幕）。全部中间产物在 `F:/2/erp/.cache/tmp/video`（不占 git）、最终 mp4 放 `docs/demo/`（小于 ~50MB，视频压缩 H.264 CRF 28）。
 - 分镜（约 6–8 分钟）：1）片头：题目、技术栈、作者（10s）；2）项目概览与架构图（40s）；3）PC 端登录与看板（40s）；4）基础资料与商品（30s）；5）采购入库→审核→库存（50s）；6）销售出库→审核→库存→收款（50s）；7）盘点/调拨/调整/预警（40s）；8）报表与导出（40s）；9）RBAC 与权限（30s）；10）小程序多角色：登录绑定、工作台、扫码入库/出库、移动开单、盘点、经营简报（100s）；11）测试与质量证据（单元/集成/E2E/审查报告要点）（50s）；12）片尾（10s）。
 
-- [ ] **步骤 1**：写 `docs/demo/演示脚本.md`（分镜、旁白稿、每镜截图来源）。
-- [ ] **步骤 2**：安装 `imageio-ffmpeg` 到 `F:/2/erp/.tools/pylib`（或直接 wheel 解压）并确认 ffmpeg 可运行；准备 TTS 生成旁白（`System.Speech.Synthesis` 输出 wav，或 edge-tts）；用 Playwright 渲染幻灯片 PNG 与系统截图；ffmpeg 合成 MP4（1920×1080、H.264、AAC、字幕烧录或 softsub）。
-- [ ] **步骤 3**：抽查视频：`ffprobe` 时长/流信息；抽取若干帧（`ffmpeg -ss -frames:v 1`）查看确认画面与字幕。
-- [ ] **步骤 4**：写 `README.md`：项目简介、功能清单、架构图、技术栈、目录结构、环境要求、快速开始（数据库初始化、后端、前端、小程序、测试、E2E）、默认账号、Redis/MySQL 配置说明（环境变量）、截图、文档索引（设计/计划/审查/测试/视频）、免责与已知限制。
-- [ ] **步骤 5**：最终 `scripts/verify.sh` 全绿；`git add -A && git commit`；`git log --oneline` 汇总。
+- [~] **步骤 1–3**：用户在任务 18 执行中明确要求「你不用做演示视频」→ 演示视频、演示脚本、`scripts/make-video.py` 均不制作（已删除渲染中间产物）；演示素材改为 `docs/demo/screenshots/` 的 39 张真实截图。
+- [x] **步骤 4**：写 `README.md`：项目简介、功能清单、架构图、技术栈、目录结构、环境要求、快速开始（数据库初始化、后端、前端、小程序、测试、E2E）、默认账号、Redis/MySQL 配置说明（环境变量）、截图、文档索引（设计/计划/审查/测试/截图）、免责与已知限制。
+- [x] **步骤 5**：最终 `scripts/verify.sh` 全绿；`git add -A && git commit`；`git log --oneline` 汇总。
 
 **完成标准：** `lighterp-demo.mp4` 可播放、有旁白与字幕；README 完整；verify 全绿。
 
