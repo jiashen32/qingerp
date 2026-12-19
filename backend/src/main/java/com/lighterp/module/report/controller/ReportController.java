@@ -1,6 +1,8 @@
 package com.lighterp.module.report.controller;
 
 import com.alibaba.excel.EasyExcel;
+import com.lighterp.common.BizException;
+import com.lighterp.common.ErrorCode;
 import com.lighterp.common.Result;
 import com.lighterp.common.enums.BusinessType;
 import com.lighterp.module.report.dto.ReceivableQuery;
@@ -15,6 +17,7 @@ import com.lighterp.module.report.vo.ReceivableDetailRowVO;
 import com.lighterp.module.report.vo.ReceivablePage;
 import com.lighterp.module.report.vo.StockSummaryPage;
 import com.lighterp.security.OperLog;
+import com.lighterp.security.PermissionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,6 +45,7 @@ public class ReportController {
 
     private final ReportService reportService;
     private final ReportExportService reportExportService;
+    private final PermissionService permissionService;
 
     @Operation(summary = "经营看板")
     @GetMapping("/dashboard")
@@ -112,9 +116,29 @@ public class ReportController {
     @OperLog(title = "报表导出", businessType = BusinessType.EXPORT)
     public void export(@org.springframework.web.bind.annotation.RequestParam("report") String report,
                        ReportQuery q, HttpServletResponse response) throws IOException {
+        requireReportViewPerm(report);
         List<?> rows = reportExportService.rows(report, q);
         String filename = reportExportService.filename(report);
         writeXlsx(response, filename, rows);
+    }
+
+    /**
+     * 导出前置校验：除类方法上的 report:export 外，还必须拥有该报表类型的查看权限，
+     * 避免仅被授予导出权限的角色越权导出其不可见的报表数据（如采购员导出销售/毛利报表）。
+     */
+    private void requireReportViewPerm(String report) {
+        String perm = switch (report == null ? "" : report) {
+            case "sales" -> "report:sales:view";
+            case "purchase" -> "report:purchase:view";
+            case "profit" -> "report:profit:view";
+            case "stock-summary" -> "report:stock:view";
+            case "receivable" -> "report:receivable:view";
+            default -> null;
+        };
+        // 未知 report 交给 ReportExportService 抛 400（不在此处改变错误语义）
+        if (perm != null && !permissionService.hasPerm(perm)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "没有导出该报表的权限");
+        }
     }
 
     static void writeXlsx(HttpServletResponse response, String filename, List<?> rows) throws IOException {

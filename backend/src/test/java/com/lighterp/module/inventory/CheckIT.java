@@ -257,4 +257,20 @@ class CheckIT extends ErpBaseIT {
         // 未登录 → 401
         mockMvc.perform(get("/api/inventory/checks")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void auditEvictsReportCache() throws Exception {
+        String token = admin();
+        seed(token);
+        long id = postOk(token, "/api/inventory/checks", createBody(warehouse)).asLong();
+        JsonNode detail = getOk(token, "/api/inventory/checks/" + id);
+        long itemA = itemOf(detail, productA).path("id").asLong();
+        putOk(token, "/api/inventory/checks/" + id + "/items", Map.of("items", List.of(saveItem(itemA, "10"))));
+        redisService.set(com.lighterp.common.CacheKeys.dashboard(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        redisService.set(com.lighterp.common.CacheKeys.brief(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        postOk(token, "/api/inventory/checks/" + id + "/audit", "");
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.dashboard())).isFalse();
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.brief())).isFalse();
+    }
+
 }

@@ -3,6 +3,8 @@ package com.lighterp.module.sales.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lighterp.common.BizException;
+import com.lighterp.common.CacheKeys;
+import com.lighterp.common.RedisService;
 import com.lighterp.common.ErrorCode;
 import com.lighterp.common.PageResult;
 import com.lighterp.common.PageUtil;
@@ -72,6 +74,7 @@ public class SalOrderServiceImpl implements SalOrderService {
     private final StockService stockService;
     private final SeqService seqService;
     private final FinancePaymentService financePaymentService;
+    private final RedisService redis;
 
     @Override
     public PageResult<SalOrderVO> page(SalOrderQuery q) {
@@ -234,6 +237,7 @@ public class SalOrderServiceImpl implements SalOrderService {
         }
         o.setStatus(OrderStatus.VOIDED.getCode());
         orderMapper.updateById(o);
+        evictReportCache();
     }
 
     @Override
@@ -319,6 +323,7 @@ public class SalOrderServiceImpl implements SalOrderService {
         o.setAuditBy(SecurityUtils.getUserId());
         o.setAuditTime(LocalDateTime.now());
         orderMapper.updateById(o);
+        evictReportCache();
     }
 
     private LocalDate validate(SalOrderSaveRequest req) {
@@ -474,5 +479,10 @@ public class SalOrderServiceImpl implements SalOrderService {
             case 2 -> "已作废";
             default -> "";
         };
+    }
+
+    /** 销售出库影响看板/简报（今日销售、毛利、库存总值），审核/作废后清缓存 */
+    private void evictReportCache() {
+        redis.deleteQuietly(CacheKeys.dashboard(), CacheKeys.brief());
     }
 }

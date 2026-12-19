@@ -262,4 +262,22 @@ class SalesOrderIT extends ErpBaseIT {
         MvcResult noAuth = postNoAuth("/api/sales/orders", orderBody(customer, this.warehouse, productA + ",1,15"));
         assertThat(noAuth.getResponse().getStatus()).isEqualTo(401);
     }
+
+    @Test
+    void auditAndVoidEvictReportCache() throws Exception {
+        String token = admin();
+        seed(token);
+        long id = postOk(token, "/api/sales/orders", orderBody(customer, warehouse, productA + ",5,15")).asLong();
+        redisService.set(com.lighterp.common.CacheKeys.dashboard(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        redisService.set(com.lighterp.common.CacheKeys.brief(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        postOk(token, "/api/sales/orders/" + id + "/audit", "");
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.dashboard())).isFalse();
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.brief())).isFalse();
+        redisService.set(com.lighterp.common.CacheKeys.dashboard(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        redisService.set(com.lighterp.common.CacheKeys.brief(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        postOk(token, "/api/sales/orders/" + id + "/void", "");
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.dashboard())).isFalse();
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.brief())).isFalse();
+    }
+
 }

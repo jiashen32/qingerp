@@ -3,6 +3,8 @@ package com.lighterp.module.inventory.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lighterp.common.BizException;
+import com.lighterp.common.CacheKeys;
+import com.lighterp.common.RedisService;
 import com.lighterp.common.ErrorCode;
 import com.lighterp.common.PageResult;
 import com.lighterp.common.PageUtil;
@@ -60,6 +62,7 @@ public class CheckService {
     private final StockService stockService;
     private final SeqService seqService;
     private final JdbcTemplate jdbcTemplate;
+    private final RedisService redis;
 
     public PageResult<CheckVO> page(DocQuery q) {
         LambdaQueryWrapper<InvCheck> w = new LambdaQueryWrapper<>();
@@ -211,6 +214,7 @@ public class CheckService {
         c.setAuditBy(SecurityUtils.getUserId());
         c.setAuditTime(LocalDateTime.now());
         checkMapper.updateById(c);
+        evictReportCache();
     }
 
     /** 作废：盘点单已审核不允许作废（设计 §5.7 / 5.10） */
@@ -300,5 +304,10 @@ public class CheckService {
             case 2 -> "已作废";
             default -> "";
         };
+    }
+
+    /** 盘点盈亏影响库存总值与预警，审核后清看板与简报缓存 */
+    private void evictReportCache() {
+        redis.deleteQuietly(CacheKeys.dashboard(), CacheKeys.brief());
     }
 }

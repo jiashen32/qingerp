@@ -3,6 +3,8 @@ package com.lighterp.module.inventory.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lighterp.common.BizException;
+import com.lighterp.common.CacheKeys;
+import com.lighterp.common.RedisService;
 import com.lighterp.common.ErrorCode;
 import com.lighterp.common.PageResult;
 import com.lighterp.common.PageUtil;
@@ -52,6 +54,7 @@ public class AdjustService {
     private final BasProductMapper productMapper;
     private final StockService stockService;
     private final SeqService seqService;
+    private final RedisService redis;
 
     public PageResult<AdjustVO> page(DocQuery q) {
         LambdaQueryWrapper<InvAdjust> w = new LambdaQueryWrapper<>();
@@ -163,6 +166,7 @@ public class AdjustService {
         a.setAuditBy(SecurityUtils.getUserId());
         a.setAuditTime(java.time.LocalDateTime.now());
         adjustMapper.updateById(a);
+        evictReportCache();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -190,6 +194,7 @@ public class AdjustService {
         }
         a.setStatus(OrderStatus.VOIDED.getCode());
         adjustMapper.updateById(a);
+        evictReportCache();
     }
 
     // ---------------- 内部 ----------------
@@ -318,5 +323,10 @@ public class AdjustService {
             case 2 -> "已作废";
             default -> "";
         };
+    }
+
+    /** 库存调整影响库存总值与预警，审核/作废后清看板与简报缓存 */
+    private void evictReportCache() {
+        redis.deleteQuietly(CacheKeys.dashboard(), CacheKeys.brief());
     }
 }

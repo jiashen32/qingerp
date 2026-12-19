@@ -850,9 +850,12 @@ class ReportIT extends ErpBaseIT {
                 Integer.class);
         assertThat(logs).isGreaterThanOrEqualTo(5);
 
-        // 权限：PURCHASER 有 report:export（无 report:sales:view）→ 按「导出仅校验 report:export」返回 200
+        // 权限：导出须同时具备 report:export 与对应报表的查看权限（防仅凭导出权限越权导出其他报表）
         String purchaser = login("purchaser", "123456");
-        mockMvc.perform(authGet("/api/reports/export?report=sales&" + range, purchaser)).andExpect(status().isOk());
+        mockMvc.perform(authGet("/api/reports/export?report=sales&" + range, purchaser)).andExpect(status().isForbidden());
+        mockMvc.perform(authGet("/api/reports/export?report=profit&" + range, purchaser)).andExpect(status().isForbidden());
+        mockMvc.perform(authGet("/api/reports/export?report=purchase&" + range, purchaser)).andExpect(status().isOk());
+        mockMvc.perform(authGet("/api/reports/export?report=stock-summary&" + range, purchaser)).andExpect(status().isOk());
         // 无 report:export 权限的自定义角色 → 403
         jdbcTemplate.update("INSERT INTO sys_role (role_name, role_code, sort, status) VALUES ('无报表角色', ?, 97, 1)",
                 uniq("NORPT"));

@@ -1,5 +1,6 @@
 package com.lighterp.security;
 
+import com.lighterp.common.ClientIpResolver;
 import com.lighterp.common.JsonUtils;
 import com.lighterp.common.SecurityUtils;
 import com.lighterp.common.StrUtils;
@@ -38,9 +39,11 @@ public class OperLogAspect {
                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private final JdbcTemplate jdbcTemplate;
+    private final ClientIpResolver clientIpResolver;
 
-    public OperLogAspect(JdbcTemplate jdbcTemplate) {
+    public OperLogAspect(JdbcTemplate jdbcTemplate, ClientIpResolver clientIpResolver) {
         this.jdbcTemplate = jdbcTemplate;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Around("@annotation(operLog)")
@@ -126,10 +129,6 @@ public class OperLogAspect {
     }
 
     private String clientIp(HttpServletRequest req) {
-        String xff = req.getHeader("X-Forwarded-For");
-        if (StrUtils.isNotBlank(xff)) {
-            return StrUtils.truncate(xff.split(",")[0].trim(), 64);
-        }
-        return StrUtils.truncate(req.getRemoteAddr(), 64);
+        return clientIpResolver.resolve(req);
     }
 }

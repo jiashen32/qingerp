@@ -3,6 +3,8 @@ package com.lighterp.module.sales.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lighterp.common.BizException;
+import com.lighterp.common.CacheKeys;
+import com.lighterp.common.RedisService;
 import com.lighterp.common.ErrorCode;
 import com.lighterp.common.PageResult;
 import com.lighterp.common.PageUtil;
@@ -70,6 +72,7 @@ public class SalReturnServiceImpl implements SalReturnService {
     private final SysUserMapper userMapper;
     private final StockService stockService;
     private final SeqService seqService;
+    private final RedisService redis;
 
     @Override
     public PageResult<SalReturnVO> page(SalReturnQuery q) {
@@ -250,6 +253,7 @@ public class SalReturnServiceImpl implements SalReturnService {
         r.setAuditBy(SecurityUtils.getUserId());
         r.setAuditTime(LocalDateTime.now());
         returnMapper.updateById(r);
+        evictReportCache();
     }
 
     @Override
@@ -270,6 +274,7 @@ public class SalReturnServiceImpl implements SalReturnService {
         }
         r.setStatus(OrderStatus.VOIDED.getCode());
         returnMapper.updateById(r);
+        evictReportCache();
     }
 
     // ---------------- 内部 ----------------
@@ -466,5 +471,10 @@ public class SalReturnServiceImpl implements SalReturnService {
 
     private record ResolvedItem(Long sourceItemId, Long productId, BigDecimal qty, BigDecimal price,
                                 BigDecimal costPrice) {
+    }
+
+    /** 销售退货影响看板/简报，审核/作废后清缓存 */
+    private void evictReportCache() {
+        redis.deleteQuietly(CacheKeys.dashboard(), CacheKeys.brief());
     }
 }

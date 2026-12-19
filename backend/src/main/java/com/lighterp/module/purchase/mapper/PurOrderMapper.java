@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface PurOrderMapper extends BaseMapper<PurOrder> {
 
-    @Select("SELECT * FROM pur_order WHERE id = #{id} AND deleted = 0 FOR UPDATE")
+    @Select("SELECT id, order_no, supplier_id, warehouse_id, order_date, handler_id, total_qty, total_amount, paid_amount, status, remark, audit_by, audit_time, create_by, create_time, update_by, update_time, deleted FROM pur_order WHERE id = #{id} AND deleted = 0 FOR UPDATE")
     PurOrder selectForUpdate(@Param("id") Long id);
 
     @Select("SELECT MAX(order_no) FROM pur_order WHERE order_no LIKE CONCAT(#{dayPrefix}, '%')")

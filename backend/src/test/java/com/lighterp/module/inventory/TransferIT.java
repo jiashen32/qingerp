@@ -299,4 +299,23 @@ class TransferIT extends ErpBaseIT {
         // 未登录 → 401
         mockMvc.perform(get("/api/inventory/transfers")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void auditAndVoidEvictReportCache() throws Exception {
+        String token = admin();
+        seed(token);
+        long id = postOk(token, "/api/inventory/transfers",
+                transferBody(fromWh, toWh, List.of(item(productA, "2")))).asLong();
+        redisService.set(com.lighterp.common.CacheKeys.dashboard(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        redisService.set(com.lighterp.common.CacheKeys.brief(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        postOk(token, "/api/inventory/transfers/" + id + "/audit", "");
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.dashboard())).isFalse();
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.brief())).isFalse();
+        redisService.set(com.lighterp.common.CacheKeys.dashboard(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        redisService.set(com.lighterp.common.CacheKeys.brief(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        postOk(token, "/api/inventory/transfers/" + id + "/void", "");
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.dashboard())).isFalse();
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.brief())).isFalse();
+    }
+
 }

@@ -9,6 +9,6 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface InvCheckMapper extends BaseMapper<InvCheck> {
 
-    @Select("SELECT * FROM inv_check WHERE id = #{id} AND deleted = 0 FOR UPDATE")
+    @Select("SELECT id, check_no, warehouse_id, check_date, status, remark, audit_by, audit_time, create_by, create_time, update_by, update_time, deleted FROM inv_check WHERE id = #{id} AND deleted = 0 FOR UPDATE")
     InvCheck selectForUpdate(@Param("id") Long id);
 }

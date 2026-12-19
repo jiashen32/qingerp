@@ -3,12 +3,14 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: ${LIGHTERP_DB_URL:jdbc:mysql://127.0.0.1:3306/lighterp?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
     username: ${LIGHTERP_DB_USERNAME:root}
-    password: ${LIGHTERP_DB_PASSWORD:}
+    # 生产环境必须通过环境变量注入数据库密码（不提供空默认值）
+    password: ${LIGHTERP_DB_PASSWORD}
   data:
     redis:
       host: ${LIGHTERP_REDIS_HOST:127.0.0.1}
       port: ${LIGHTERP_REDIS_PORT:6379}
-      password: ${LIGHTERP_REDIS_PASSWORD:}
+      # 生产环境必须通过环境变量注入 Redis 密码（不提供空默认值）
+      password: ${LIGHTERP_REDIS_PASSWORD}
       database: 0
       timeout: 3s
 springdoc:
@@ -17,6 +19,9 @@ springdoc:
   swagger-ui:
     enabled: false
 lighterp:
+  jwt:
+    # 生产环境必须通过环境变量注入 ≥32 字节高强度密钥；未注入时启动失败（不回退到开发默认值）
+    secret: ${LIGHTERP_JWT_SECRET}
   wechat:
     mock: false
 logging:

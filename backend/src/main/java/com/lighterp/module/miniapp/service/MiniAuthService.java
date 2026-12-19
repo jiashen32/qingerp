@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.lighterp.common.BizException;
 import com.lighterp.common.CacheKeys;
+import com.lighterp.common.ClientIpResolver;
 import com.lighterp.common.ErrorCode;
 import com.lighterp.common.RedisService;
 import com.lighterp.common.SecurityUtils;
@@ -47,6 +48,7 @@ import java.util.concurrent.TimeUnit;
 public class MiniAuthService {
 
     private final WeChatService weChatService;
+    private final ClientIpResolver clientIpResolver;
     private final SysUserMapper userMapper;
     private final SysUserRoleMapper userRoleMapper;
     private final SysMenuMapper menuMapper;
@@ -306,13 +308,6 @@ public class MiniAuthService {
     }
 
     private String clientIp(HttpServletRequest request) {
-        if (request == null) {
-            return "unknown";
-        }
-        String xff = request.getHeader("X-Forwarded-For");
-        if (StrUtils.isNotBlank(xff)) {
-            return xff.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return clientIpResolver.resolve(request);
     }
 }

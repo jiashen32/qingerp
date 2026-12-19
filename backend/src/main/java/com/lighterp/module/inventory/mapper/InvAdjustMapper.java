@@ -9,6 +9,6 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface InvAdjustMapper extends BaseMapper<InvAdjust> {
 
-    @Select("SELECT * FROM inv_adjust WHERE id = #{id} AND deleted = 0 FOR UPDATE")
+    @Select("SELECT id, adjust_no, warehouse_id, adjust_type, reason, status, remark, audit_by, audit_time, create_by, create_time, update_by, update_time, deleted FROM inv_adjust WHERE id = #{id} AND deleted = 0 FOR UPDATE")
     InvAdjust selectForUpdate(@Param("id") Long id);
 }

@@ -5,6 +5,7 @@ import cn.hutool.captcha.LineCaptcha;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.lighterp.common.BizException;
 import com.lighterp.common.CacheKeys;
+import com.lighterp.common.ClientIpResolver;
 import com.lighterp.common.ErrorCode;
 import com.lighterp.common.RedisService;
 import com.lighterp.common.SecurityUtils;
@@ -55,6 +56,7 @@ public class AuthService {
     private final TokenService tokenService;
     private final PasswordEncoder passwordEncoder;
     private final SecurityProperties securityProperties;
+    private final ClientIpResolver clientIpResolver;
 
     /** 生成图形验证码：一次性、小写答案存 Redis */
     public CaptchaVO captcha() {
@@ -221,14 +223,7 @@ public class AuthService {
     }
 
     private String clientIp(HttpServletRequest request) {
-        if (request == null) {
-            return "unknown";
-        }
-        String xff = request.getHeader("X-Forwarded-For");
-        if (StrUtils.isNotBlank(xff)) {
-            return xff.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return clientIpResolver.resolve(request);
     }
 
     /** 把 M/C 菜单列表组装成树，按 sort 排序 */

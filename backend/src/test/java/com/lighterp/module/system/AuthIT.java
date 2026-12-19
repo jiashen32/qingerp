@@ -40,6 +40,8 @@ class AuthIT extends BaseIntegrationTest {
     PasswordEncoder passwordEncoder;
     @Autowired
     TokenService tokenService;
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     @AfterEach
     void cleanRedis() {
@@ -217,4 +219,56 @@ class AuthIT extends BaseIntegrationTest {
         assertThat(r.getResponse().getStatus()).isEqualTo(429);
         assertThat(json(r).path("msg").asText()).contains("请求过于频繁");
     }
+
+    @Test
+    void forgedForwardedHeaderCannotBypassRateLimitNorPolluteLoginLog() throws Exception {
+        redisService.deleteQuietly(CacheKeys.loginRate("127.0.0.1"));
+        String body = objectMapper.writeValueAsString(Map.of(
+                "username", "spoof-user", "password", "x",
+                "captchaUuid", "u-spoof", "captchaCode", "c"));
+        // 每次伪造不同的 X-Forwarded-For：仍应按真实来源（MockMvc 为 127.0.0.1）累计限流
+        for (int i = 0; i < 20; i++) {
+            MvcResult r = mockMvc.perform(post("/api/auth/login")
+                    .header("X-Forwarded-For", "10.0.0." + i)
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();
+            assertThat(r.getResponse().getStatus()).isNotEqualTo(429);
+        }
+        MvcResult blocked = mockMvc.perform(post("/api/auth/login")
+                .header("X-Forwarded-For", "10.9.9.9")
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();
+        assertThat(blocked.getResponse().getStatus()).isEqualTo(429);
+        // 登录日志记录真实来源，而非伪造的 X-Forwarded-For
+        MvcResult r = mockMvc.perform(post("/api/auth/login")
+                .header("X-Forwarded-For", "203.0.113.7")
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();
+        assertThat(r.getResponse().getStatus()).isEqualTo(429);
+        // 用正确验证码 + 错误密码走到写登录日志分支，验证日志 IP 为真实来源而非伪造的 X-Forwarded-For
+        redisService.deleteQuietly(CacheKeys.loginRate("127.0.0.1"));
+        String[] c2 = captcha();
+        String body2 = objectMapper.writeValueAsString(Map.of(
+                "username", "spoof-user2", "password", "x",
+                "captchaUuid", c2[0], "captchaCode", c2[1]));
+        mockMvc.perform(post("/api/auth/login")
+                .header("X-Forwarded-For", "203.0.113.7")
+                .contentType(MediaType.APPLICATION_JSON).content(body2)).andReturn();
+        SysLoginLog row = loginLogMapper.selectOne(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SysLoginLog>()
+                .eq(SysLoginLog::getUsername, "spoof-user2").last("LIMIT 1"));
+        assertThat(row).isNotNull();
+        assertThat(row.getIp()).isEqualTo("127.0.0.1");
+        redisService.deleteQuietly(CacheKeys.loginRate("127.0.0.1"), CacheKeys.loginFail("spoof-user2"));
+        // 操作日志同样记录真实来源 IP
+        String admin = login("admin", "admin123");
+        String catName = "XFF分类" + System.nanoTime();
+        mockMvc.perform(post("/api/basic/categories")
+                        .header("Authorization", bearer(admin))
+                        .header("X-Forwarded-For", "198.51.100.9")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("parentId", 0, "name", catName, "sort", 1, "status", 1))))
+                .andExpect(status().isOk());
+        Map<String, Object> oper = jdbcTemplate.queryForMap(
+                "SELECT oper_ip FROM sys_oper_log WHERE title = '商品分类' AND oper_param LIKE ? ORDER BY id DESC LIMIT 1",
+                "%" + catName + "%");
+        assertThat(oper.get("oper_ip")).isEqualTo("127.0.0.1");
+    }
+
 }

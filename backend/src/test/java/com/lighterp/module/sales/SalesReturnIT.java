@@ -242,4 +242,24 @@ class SalesReturnIT extends ErpBaseIT {
         mockMvc.perform(get("/api/sales/returns").header("Authorization", bearer(purchaser)))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
     }
+
+    @Test
+    void auditAndVoidEvictReportCache() throws Exception {
+        String token = admin();
+        seed(token);
+        long saleId = auditedSale(token, productA + ",10,15");
+        long retId = postOk(token, "/api/sales/returns",
+                returnBody(saleId, today(), List.of(item(productA, "2", "15")))).asLong();
+        redisService.set(com.lighterp.common.CacheKeys.dashboard(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        redisService.set(com.lighterp.common.CacheKeys.brief(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        postOk(token, "/api/sales/returns/" + retId + "/audit", "");
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.dashboard())).isFalse();
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.brief())).isFalse();
+        redisService.set(com.lighterp.common.CacheKeys.dashboard(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        redisService.set(com.lighterp.common.CacheKeys.brief(), "x", 120, java.util.concurrent.TimeUnit.SECONDS);
+        postOk(token, "/api/sales/returns/" + retId + "/void", "");
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.dashboard())).isFalse();
+        assertThat(redisService.hasKey(com.lighterp.common.CacheKeys.brief())).isFalse();
+    }
+
 }

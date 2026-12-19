@@ -3,6 +3,8 @@ package com.lighterp.module.inventory.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lighterp.common.BizException;
+import com.lighterp.common.CacheKeys;
+import com.lighterp.common.RedisService;
 import com.lighterp.common.ErrorCode;
 import com.lighterp.common.PageResult;
 import com.lighterp.common.PageUtil;
@@ -52,6 +54,7 @@ public class TransferService {
     private final BasProductMapper productMapper;
     private final StockService stockService;
     private final SeqService seqService;
+    private final RedisService redis;
 
     public PageResult<TransferVO> page(DocQuery q) {
         LambdaQueryWrapper<InvTransfer> w = new LambdaQueryWrapper<>();
@@ -157,6 +160,7 @@ public class TransferService {
         t.setAuditBy(SecurityUtils.getUserId());
         t.setAuditTime(LocalDateTime.now());
         transferMapper.updateById(t);
+        evictReportCache();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -182,6 +186,7 @@ public class TransferService {
         }
         t.setStatus(OrderStatus.VOIDED.getCode());
         transferMapper.updateById(t);
+        evictReportCache();
     }
 
     // ---------------- 内部 ----------------
@@ -291,5 +296,10 @@ public class TransferService {
             }
         }
         return vo;
+    }
+
+    /** 调拨影响各仓库存总值，审核/作废后清看板与简报缓存 */
+    private void evictReportCache() {
+        redis.deleteQuietly(CacheKeys.dashboard(), CacheKeys.brief());
     }
 }
