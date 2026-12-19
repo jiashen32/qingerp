@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lighterp.module.miniapp.mapper.MiniOrderMapper">
+
+    <!-- 小程序单据列表：按 bizGroup 合并各单据表，统一输出 group/bizGroup/typeName/no/partnerName/amount/status 等字段 -->
+    <select id="selectOrderPage" resultType="com.lighterp.module.miniapp.vo.MiniOrderVO">
+        SELECT t.`group` AS `group`,
+               t.biz_group, t.type_name, t.id, t.no, t.partner_name, t.warehouse_id, t.warehouse_name,
+               t.total_qty, t.amount, t.status, t.status_name, t.remark, t.biz_date, t.create_time
+        FROM (
+            <choose>
+                <when test="bizGroup == 'purchase'">
+                    SELECT 'purchase' AS `group`, 'purchase' AS biz_group, '采购入库' AS type_name,
+                           o.id AS id, o.order_no AS no, s.name AS partner_name,
+                           o.warehouse_id AS warehouse_id, w.name AS warehouse_name,
+                           o.total_qty AS total_qty, o.total_amount AS amount, o.status AS status,
+                           CASE o.status WHEN 0 THEN '草稿' WHEN 1 THEN '已入库' WHEN 2 THEN '已作废' ELSE '' END AS status_name,
+                           o.remark AS remark, o.order_date AS biz_date, o.create_time AS create_time
+                    FROM pur_order o
+                    LEFT JOIN bas_supplier s ON s.id = o.supplier_id
+                    LEFT JOIN bas_warehouse w ON w.id = o.warehouse_id
+                    WHERE o.deleted = 0
+                    UNION ALL
+                    SELECT 'purchaseReturn' AS `group`, 'purchase' AS biz_group, '采购退货' AS type_name,
+                           r.id AS id, r.return_no AS no, s.name AS partner_name,
+                           r.warehouse_id AS warehouse_id, w.name AS warehouse_name,
+                           r.total_qty AS total_qty, r.total_amount AS amount, r.status AS status,
+                           CASE r.status WHEN 0 THEN '草稿' WHEN 1 THEN '已退货' WHEN 2 THEN '已作废' ELSE '' END AS status_name,
+                           r.remark AS remark, r.return_date AS biz_date, r.create_time AS create_time
+                    FROM pur_return r
+                    LEFT JOIN bas_supplier s ON s.id = r.supplier_id
+                    LEFT JOIN bas_warehouse w ON w.id = r.warehouse_id
+                    WHERE r.deleted = 0
+                </when>
+                <when test="bizGroup == 'sales'">
+                    SELECT 'sales' AS `group`, 'sales' AS biz_group, '销售出库' AS type_name,
+                           o.id AS id, o.order_no AS no, c.name AS partner_name,
+                           o.warehouse_id AS warehouse_id, w.name AS warehouse_name,
+                           o.total_qty AS total_qty, o.total_amount AS amount, o.status AS status,
+                           CASE o.status WHEN 0 THEN '草稿' WHEN 1 THEN '已出库' WHEN 2 THEN '已作废' ELSE '' END AS status_name,
+                           o.remark AS remark, o.order_date AS biz_date, o.create_time AS create_time
+                    FROM sal_order o
+                    LEFT JOIN bas_customer c ON c.id = o.customer_id
+                    LEFT JOIN bas_warehouse w ON w.id = o.warehouse_id
+                    WHERE o.deleted = 0
+                    UNION ALL
+                    SELECT 'salesReturn' AS `group`, 'sales' AS biz_group, '销售退货' AS type_name,
+                           r.id AS id, r.return_no AS no, c.name AS partner_name,
+                           r.warehouse_id AS warehouse_id, w.name AS warehouse_name,
+                           r.total_qty AS total_qty, r.total_amount AS amount, r.status AS status,
+                           CASE r.status WHEN 0 THEN '草稿' WHEN 1 THEN '已退货' WHEN 2 THEN '已作废' ELSE '' END AS status_name,
+                           r.remark AS remark, r.return_date AS biz_date, r.create_time AS create_time
+                    FROM sal_return r
+                    LEFT JOIN bas_customer c ON c.id = r.customer_id
+                    LEFT JOIN bas_warehouse w ON w.id = r.warehouse_id
+                    WHERE r.deleted = 0
+                </when>
+                <otherwise>
+                    SELECT 'adjust' AS `group`, 'stock' AS biz_group, '库存调整' AS type_name,
+                           a.id AS id, a.adjust_no AS no, w.name AS partner_name,
+                           a.warehouse_id AS warehouse_id, w.name AS warehouse_name,
+                           (SELECT COALESCE(SUM(ABS(i.qty)), 0) FROM inv_adjust_item i WHERE i.adjust_id = a.id) AS total_qty,
+                           (SELECT COALESCE(SUM(i.amount), 0) FROM inv_adjust_item i WHERE i.adjust_id = a.id) AS amount,
+                           a.status AS status,
+                           CASE a.status WHEN 0 THEN '草稿' WHEN 1 THEN '已生效' WHEN 2 THEN '已作废' ELSE '' END AS status_name,
+                           a.remark AS remark, DATE(a.create_time) AS biz_date, a.create_time AS create_time
+                    FROM inv_adjust a
+                    LEFT JOIN bas_warehouse w ON w.id = a.warehouse_id
+                    WHERE a.deleted = 0
+                    UNION ALL
+                    SELECT 'check' AS `group`, 'stock' AS biz_group, '库存盘点' AS type_name,
+                           c.id AS id, c.check_no AS no, w.name AS partner_name,
+                           c.warehouse_id AS warehouse_id, w.name AS warehouse_name,
+                           (SELECT COUNT(*) FROM inv_check_item i WHERE i.check_id = c.id) AS total_qty,
+                           NULL AS amount,
+                           c.status AS status,
+                           CASE c.status WHEN 0 THEN '草稿' WHEN 1 THEN '已审核' WHEN 2 THEN '已作废' ELSE '' END AS status_name,
+                           c.remark AS remark, c.check_date AS biz_date, c.create_time AS create_time
+                    FROM inv_check c
+                    LEFT JOIN bas_warehouse w ON w.id = c.warehouse_id
+                    WHERE c.deleted = 0
+                    UNION ALL
+                    SELECT 'transfer' AS `group`, 'stock' AS biz_group, '库存调拨' AS type_name,
+                           t.id AS id, t.transfer_no AS no,
+                           CONCAT(COALESCE(wf.name, ''), ' → ', COALESCE(wt.name, '')) AS partner_name,
+                           t.from_warehouse_id AS warehouse_id,
+                           CONCAT(COALESCE(wf.name, ''), ' → ', COALESCE(wt.name, '')) AS warehouse_name,
+                           (SELECT COALESCE(SUM(i.qty), 0) FROM inv_transfer_item i WHERE i.transfer_id = t.id) AS total_qty,
+                           NULL AS amount,
+                           t.status AS status,
+                           CASE t.status WHEN 0 THEN '草稿' WHEN 1 THEN '已生效' WHEN 2 THEN '已作废' ELSE '' END AS status_name,
+                           t.remark AS remark, t.transfer_date AS biz_date, t.create_time AS create_time
+                    FROM inv_transfer t
+                    LEFT JOIN bas_warehouse wf ON wf.id = t.from_warehouse_id
+                    LEFT JOIN bas_warehouse wt ON wt.id = t.to_warehouse_id
+                    WHERE t.deleted = 0
+                </otherwise>
+            </choose>
+        ) t
+        <where>
+            <if test="status != null">
+                AND t.status = #{status}
+            </if>
+        </where>
+        ORDER BY t.create_time DESC, t.id DESC
+    </select>
+</mapper>
