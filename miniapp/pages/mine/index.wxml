@@ -1,6 +1,6 @@
 <view class="mine-page">
   <view class="profile-head">
-    <view class="avatar">{{(user.nickname || user.username || '用')[0]}}</view>
+    <view class="avatar">{{avatarText}}</view>
     <view class="flex-1">
       <view class="name">{{user.nickname || user.username || '未登录'}}</view>
       <view class="sub">{{user.username || ''}} · {{roleText || '暂无角色'}}</view>

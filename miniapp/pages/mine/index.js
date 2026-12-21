@@ -9,9 +9,22 @@ var request = require('../../utils/request')
 var auth = require('../../utils/auth')
 var logic = require('../../utils/logic')
 
+/**
+ * 计算头像展示字符：优先昵称首字符，其次账号首字符，兜底「用」。
+ * （WXML 不支持 `(expr)[0]` 写法，需在 JS 中预先计算）
+ * @param {{nickname?: string, username?: string}|null} user 用户信息
+ * @returns {string} 单字符头像文本
+ */
+function avatarChar(user) {
+  var u = user || {}
+  var name = u.nickname || u.username || '用'
+  return String(name).charAt(0) || '用'
+}
+
 Page({
   data: {
     user: null,
+    avatarText: '用',
     roleText: '',
     showPwd: false,
     oldPassword: '',
@@ -37,18 +50,21 @@ Page({
       .then(function (profile) {
         var d = profile || {}
         var roles = d.roleCodes || d.roles || []
-        auth.setUser(d.user || null)
+        var u = d.user || null
+        auth.setUser(u)
         wx.setStorageSync('lighterp_roles', roles)
         wx.setStorageSync('lighterp_perms', d.perms || [])
         that.setData({
-          user: d.user || null,
+          user: u,
+          avatarText: avatarChar(u),
           roleText: roles.map(function (r) {
             return logic.roleLabel(r)
           }).join(' / ')
         })
       })
       .catch(function () {
-        that.setData({ user: auth.getUser() })
+        var u = auth.getUser()
+        that.setData({ user: u, avatarText: avatarChar(u) })
       })
   },
 
@@ -61,6 +77,9 @@ Page({
   closePwd() {
     this.setData({ showPwd: false })
   },
+
+  /** 弹层内容区占位点击（阻止冒泡到遮罩关闭弹层） */
+  noop() {},
 
   /** 原密码输入 */
   onOldPwdInput(e) {

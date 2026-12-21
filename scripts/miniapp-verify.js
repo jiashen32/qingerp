@@ -6,6 +6,8 @@
  * 4. 页面/组件 usingComponents 引用路径存在
  * 5. WXML 标签简单配对检查（忽略自闭合标签与注释）
  * 6. 路由目标页面检查：wx.navigateTo/switchTab/reLaunch 的 url 必须对应 app.json pages 中存在的页面
+ * 7. WXML 表达式兼容性检查：禁止「括号/字符串字面量后直接取下标」（如 (a || b)[0]），微信 wcc 编译报 unexpected token `[`
+ * 8. WXML 事件处理器检查：bindtap/catchtap 等绑定的方法必须在对应页面/组件的 JS 中定义
  */
 const fs = require('fs')
 const path = require('path')
@@ -125,6 +127,36 @@ for (const f of files.filter((f) => f.endsWith('.wxml'))) {
     }
   }
   if (stack.length > 0) errors.push(`WXML 标签未闭合: ${path.relative(root, f)} -> ${stack.join(', ')}`)
+}
+
+// 7. WXML 表达式兼容性：`(expr)[i]` / `'str'[i]` 在微信 wcc 中编译失败
+// 8. 事件处理器存在性：bind*/catch* 绑定的方法需在对应 JS 中定义
+for (const f of files.filter((f) => f.endsWith('.wxml'))) {
+  const src = fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+  const rel = path.relative(root, f)
+  // 7. 表达式检查
+  const expRe = /\{\{([\s\S]*?)\}\}/g
+  let em
+  while ((em = expRe.exec(src)) !== null) {
+    const expr = em[1]
+    if (/\)\s*\[|['"]\s*\[/.test(expr)) {
+      errors.push(`WXML 表达式不兼容（下标前需先用 wxs 或 JS 计算）: ${rel} -> {{${expr.trim()}}}`)
+    }
+  }
+  // 8. 事件处理器检查
+  let jsSrc = ''
+  const jsFile = f.replace(/\.wxml$/, '.js')
+  if (fs.existsSync(jsFile)) jsSrc = fs.readFileSync(jsFile, 'utf8')
+  const handlerRe = /\b(?:bind|catch|capture-bind|capture-catch)(?::)?[a-z]+="([A-Za-z_$][\w$]*)"/g
+  let hm
+  while ((hm = handlerRe.exec(src)) !== null) {
+    const handler = hm[1]
+    if (!jsSrc) continue
+    const defRe = new RegExp('(^|[^\\w$.])' + handler + '\\s*\\(')
+    if (!defRe.test(jsSrc)) {
+      errors.push(`WXML 事件处理器未定义: ${rel} -> ${handler}（${path.relative(root, jsFile)}）`)
+    }
+  }
 }
 
 // 6. 路由目标检查：wx.navigateTo/switchTab/reLaunch 的 url 必须为已注册页面
