@@ -70,7 +70,9 @@ class AuthIT extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.uuid").isNotEmpty())
-                .andExpect(jsonPath("$.data.img").value(org.hamcrest.Matchers.startsWith("data:image/png;base64,")));
+                .andExpect(jsonPath("$.data.img").value(org.hamcrest.Matchers.startsWith("data:image/png;base64,")))
+                .andExpect(jsonPath("$.data.img").value(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("base64,data:image"))));
     }
 
     @Test

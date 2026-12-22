@@ -67,7 +67,8 @@ public class AuthService {
             throw new BizException(ErrorCode.INTERNAL_ERROR, "验证码生成失败");
         }
         redis.set(CacheKeys.captcha(uuid), code.toLowerCase(), securityProperties.getCaptchaExpireSeconds(), TimeUnit.SECONDS);
-        return new CaptchaVO(uuid, "data:image/png;base64," + captcha.getImageBase64Data());
+        // Hutool 的 getImageBase64Data() 已包含 data:image/png;base64, 前缀
+        return new CaptchaVO(uuid, captcha.getImageBase64Data());
     }
 
     public TokenVO login(LoginRequest req, HttpServletRequest request) {
